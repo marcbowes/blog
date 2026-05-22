@@ -1,1 +1,15 @@
 /node_modules/
+
+# OS
+.DS_Store
+
+# Claude Code / agent scratch
+.claude/
+CLAUDE.md
+.playwright-mcp/
+
+# CDK build artifacts
+blog-cdk/cdk.out/
+
+# loose screenshots in repo root (Playwright/manual captures)
+/*.png
