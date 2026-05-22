@@ -1,5 +1,15 @@
 ;;; publish.el -*- lexical-binding: t; -*-
 
+;; Emit <span class="org-keyword"> instead of inline color styles so syntax
+;; highlighting survives batch publishing (no frame → face-foreground returns
+;; "unspecified-fg" in inline mode). Classes are styled in site.css.
+(setq org-html-htmlize-output-type 'css)
+(setq org-html-htmlize-font-prefix "org-")
+
+(defun +blog/site-nav (_info)
+  "Site nav header. Used as :html-preamble for the blog project."
+  "<header class=\"site-nav\"><a href=\"index.html\">marc-bowes.com</a> <span class=\"sep\">/</span> <a href=\"rss.xml\">rss</a></header>")
+
 ;; https://writepermission.com/org-blogging-rss-feed.html
 
 (defun +blog/org-rss-publish-to-rss (plist filename pub-dir)
@@ -51,7 +61,7 @@ PROJECT is the current project."
          :with-toc nil
          :html-head-include-default-style nil
          :html-head-include-scripts nil
-         :html-preamble nil)
+         :html-preamble +blog/site-nav)
         ("blog-rss"
          :base-directory "~/code/blog/src/org/content/"
          :exclude ,(regexp-opt '("rss.org" "index.org" "404.org"))

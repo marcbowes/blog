@@ -1,52 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2025-06-10 Tue 14:59 -->
+<!-- 2026-05-22 Fri 13:46 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: How to spend a dollar</title>
 <meta name="author" content="Marc Bowes" />
 <meta name="generator" content="Org Mode" />
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/htmlize.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/bigblow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/hideshow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/responsive.css"/>
-<script type="text/javascript" src="assets/bigblow/js/jquery-1.11.0.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery-ui-1.10.2.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.localscroll-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.scrollTo-1.4.3.1-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.zclip.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/bigblow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/hideshow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.stickytableheaders.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/custom-overrides.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<script>
-// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&amp;dn=gpl-3.0.txt GPL-v3-or-Later
-     function CodeHighlightOn(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.add("code-highlighted");
-         target.classList.add("code-highlighted");
-       }
-     }
-     function CodeHighlightOff(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.remove("code-highlighted");
-         target.classList.remove("code-highlighted");
-       }
-     }
-// @license-end
-</script>
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
 </head>
 <body>
-<div id="content" class="h-full antialiased light">
-<div id="outline-container-orgfd3e261" class="outline-2">
-<h2 id="orgfd3e261">Aurora DSQL: How to spend a dollar</h2>
-<div class="outline-text-2" id="text-orgfd3e261">
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-org320667b" class="outline-2">
+<h2 id="org320667b">Aurora DSQL: How to spend a dollar</h2>
+<div class="outline-text-2" id="text-org320667b">
 <p>
 From <a href="https://aws.amazon.com/rds/aurora/dsql/pricing/">Amazon Aurora DSQL pricing</a>:
 </p>
@@ -105,7 +79,7 @@ Now, open the CloudWatch Metrics page (<a href="https://us-west-2.console.aws.am
 </p>
 
 
-<figure id="org5fa1729">
+<figure id="org9bc2a17">
 <img src="images/cluster-metric-search.png" alt="cluster-metric-search.png">
 
 </figure>
@@ -128,7 +102,7 @@ As a tip: add the <i>LAST</i> label to this metric as an easy way to see the
 </p>
 
 
-<figure id="org6ced1f6">
+<figure id="org096729e">
 <img src="images/cluster-last-label.png" alt="cluster-last-label.png">
 
 </figure>
@@ -138,7 +112,7 @@ Now, let&rsquo;s connect<sup><a id="fnr.1" class="footref" href="#fn.1" role="do
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">pdsql --host eeabudmkwmmtmthonm3xg3tj4u.dsql.us-west-2.on.aws <span style="color: #98be65;">\</span>
+<pre class="src src-sh">pdsql --host eeabudmkwmmtmthonm3xg3tj4u.dsql.us-west-2.on.aws <span class="org-sh-escaped-newline">\</span>
     --user admin --dbname postgres
 </pre>
 </div>
@@ -148,8 +122,8 @@ Now, let&rsquo;s create a test table:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">create</span> <span style="color: #51afef;">table</span> <span style="color: #c678dd;">test</span> (
-    id uuid <span style="color: #51afef;">primary</span> <span style="color: #51afef;">key</span> <span style="color: #51afef;">default</span> gen_random_uuid(),
+<pre class="src src-sql"><span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">test</span> (
+    id uuid <span class="org-keyword">primary</span> <span class="org-keyword">key</span> <span class="org-keyword">default</span> gen_random_uuid(),
     content text
 );
 </pre>
@@ -167,7 +141,7 @@ CloudWatch search. Keep size, then select all the DPU metrics:
 </p>
 
 
-<figure id="org6133ab3">
+<figure id="org53e67ea">
 <img src="images/cluster-metric-search-all.png" alt="cluster-metric-search-all.png">
 
 </figure>
@@ -180,7 +154,7 @@ something like this:
 </p>
 
 
-<figure id="org5e2965f">
+<figure id="org5e5cc15">
 <img src="images/cluster-new-table.png" alt="cluster-new-table.png">
 
 </figure>
@@ -302,8 +276,8 @@ single transaction:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">insert</span> <span style="color: #51afef;">into</span> test (content)
-    <span style="color: #51afef;">select</span> md5(random()::text) <span style="color: #51afef;">from</span> generate_series(<span style="color: #da8548; font-weight: bold;">1</span>, <span style="color: #da8548; font-weight: bold;">1000</span>);
+<pre class="src src-sql"><span class="org-keyword">insert</span> <span class="org-keyword">into</span> test (content)
+    <span class="org-keyword">select</span> md5(random()::text) <span class="org-keyword">from</span> generate_series(1, 1000);
 </pre>
 </div>
 
@@ -339,8 +313,8 @@ help. You can find it <a href="https://github.com/marcbowes/dsql-gen">on GitHub<
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">cargo run --release -- run --identifier iuabud4nzbnltlpohbkt72tkxe <span style="color: #98be65;">\</span>
-    --batches <span style="color: #da8548; font-weight: bold;">9</span> --concurrency <span style="color: #da8548; font-weight: bold;">1</span> --workload tiny --rows <span style="color: #da8548; font-weight: bold;">1000</span>
+<pre class="src src-sh">cargo run --release -- run --identifier iuabud4nzbnltlpohbkt72tkxe <span class="org-sh-escaped-newline">\</span>
+    --batches 9 --concurrency 1 --workload tiny --rows 1000
 </pre>
 </div>
 
@@ -352,11 +326,11 @@ done, let&rsquo;s check what happened.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">=&gt; <span style="color: #51afef;">select</span> <span style="color: #c678dd;">count</span>(*) <span style="color: #51afef;">from</span> test;
- <span style="color: #c678dd;">count</span>
-<span style="color: #5B6268;">-------</span>
- <span style="color: #da8548; font-weight: bold;">10000</span>
-(<span style="color: #da8548; font-weight: bold;">1</span> <span style="color: #ECBE7B;">row</span>)
+<pre class="src src-sql">=&gt; <span class="org-keyword">select</span> <span class="org-builtin">count</span>(*) <span class="org-keyword">from</span> test;
+ <span class="org-builtin">count</span>
+<span class="org-comment-delimiter">-------</span><span class="org-comment">
+</span> 10000
+(1 <span class="org-type">row</span>)
 </pre>
 </div>
 
@@ -394,11 +368,11 @@ That took about 13 minutes for me, averaging about 1.3 MiB/sec.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">=&gt; <span style="color: #51afef;">select</span> <span style="color: #c678dd;">count</span>(*) <span style="color: #51afef;">from</span> test;
-  <span style="color: #c678dd;">count</span>
-<span style="color: #5B6268;">----------</span>
- <span style="color: #da8548; font-weight: bold;">12510000</span>
-(<span style="color: #da8548; font-weight: bold;">1</span> <span style="color: #ECBE7B;">row</span>)
+<pre class="src src-sql">=&gt; <span class="org-keyword">select</span> <span class="org-builtin">count</span>(*) <span class="org-keyword">from</span> test;
+  <span class="org-builtin">count</span>
+<span class="org-comment-delimiter">----------</span><span class="org-comment">
+</span> 12510000
+(1 <span class="org-type">row</span>)
 </pre>
 </div>
 
@@ -429,7 +403,7 @@ Or, on the console:
 </p>
 
 
-<figure id="org344c181">
+<figure id="orgee483c2">
 <img src="images/cluster-loaded.png" alt="cluster-loaded.png">
 
 </figure>
@@ -448,22 +422,22 @@ Tier. Which means if I delete this cluster now, I&rsquo;ll have spent $0.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">$ aws dsql update-cluster --no-deletion-protection <span style="color: #98be65;">\</span>
+<pre class="src src-sh">$ aws dsql update-cluster --no-deletion-protection <span class="org-sh-escaped-newline">\</span>
     --identifier eqabud4pumt3rcvzzmw2odw55m
-<span style="color: #51afef;">{</span>
-    <span style="color: #98be65;">"identifier"</span>: <span style="color: #98be65;">"eqabud4pumt3rcvzzmw2odw55m"</span>,
-    <span style="color: #98be65;">"arn"</span>: <span style="color: #98be65;">"arn:aws:dsql:us-west-2:332656840177:cluster/eqabud4pumt3rcvzzmw2odw55m"</span>,
-    <span style="color: #98be65;">"status"</span>: <span style="color: #98be65;">"UPDATING"</span>,
-    <span style="color: #98be65;">"creationTime"</span>: <span style="color: #98be65;">"2025-06-02T17:15:08.513000-07:00"</span>
-<span style="color: #51afef;">}</span>
+{
+    <span class="org-string">"identifier"</span>: <span class="org-string">"eqabud4pumt3rcvzzmw2odw55m"</span>,
+    <span class="org-string">"arn"</span>: <span class="org-string">"arn:aws:dsql:us-west-2:332656840177:cluster/eqabud4pumt3rcvzzmw2odw55m"</span>,
+    <span class="org-string">"status"</span>: <span class="org-string">"UPDATING"</span>,
+    <span class="org-string">"creationTime"</span>: <span class="org-string">"2025-06-02T17:15:08.513000-07:00"</span>
+}
 
 $ aws dsql delete-cluster --identifier eqabud4pumt3rcvzzmw2odw55m
-<span style="color: #51afef;">{</span>
-    <span style="color: #98be65;">"identifier"</span>: <span style="color: #98be65;">"eqabud4pumt3rcvzzmw2odw55m"</span>,
-    <span style="color: #98be65;">"arn"</span>: <span style="color: #98be65;">"arn:aws:dsql:us-west-2:332656840177:cluster/eqabud4pumt3rcvzzmw2odw55m"</span>,
-    <span style="color: #98be65;">"status"</span>: <span style="color: #98be65;">"DELETING"</span>,
-    <span style="color: #98be65;">"creationTime"</span>: <span style="color: #98be65;">"2025-06-02T17:15:08.513000-07:00"</span>
-<span style="color: #51afef;">}</span>
+{
+    <span class="org-string">"identifier"</span>: <span class="org-string">"eqabud4pumt3rcvzzmw2odw55m"</span>,
+    <span class="org-string">"arn"</span>: <span class="org-string">"arn:aws:dsql:us-west-2:332656840177:cluster/eqabud4pumt3rcvzzmw2odw55m"</span>,
+    <span class="org-string">"status"</span>: <span class="org-string">"DELETING"</span>,
+    <span class="org-string">"creationTime"</span>: <span class="org-string">"2025-06-02T17:15:08.513000-07:00"</span>
+}
 </pre>
 </div>
 

@@ -1,10 +1,26 @@
 #+TITLE: marc-bowes.com
 
+* [[file:/Users/bowes/code/blog/src/org/content/dsql-auth-troubleshooting.org][Troubleshooting problems with DSQL auth]]
+:PROPERTIES:
+:RSS_PERMALINK: dsql-auth-troubleshooting.html
+:PUBDATE:  2026-05-22
+:ID:       0f5e2ccf-36fb-4fe5-ada4-d001f966ed2c
+:END:
+#+setupfile: ../templates/level0.org
+
+Troubleshooting problems with DSQL auth
+
+In this article, we'll look at some of the common ways folks get tripped up
+configuring their clients and credentials.
+
+Before continuing, I recommend reading [[file:dsql-auth.org][Aurora DSQL: How authentication and
+authorization works]], which should give you a robust mental model of how things
+work end to end.
 * [[file:/Users/bowes/code/blog/src/org/content/dsql-coupler.org][Aurora DSQL: Meet Coupler]]
 :PROPERTIES:
 :RSS_PERMALINK: dsql-coupler.html
 :PUBDATE:  2026-05-13
-:ID:       9ded99f1-0b83-473d-9f71-fc3ace9e9557
+:ID:       6b6012c7-2838-43d4-97df-42c3077f0498
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: Meet Coupler
@@ -16,7 +32,7 @@ From /the [[file:dsql-circle-of-life.org][Circle of Life]]/:
 :PROPERTIES:
 :RSS_PERMALINK: dsql-pce.html
 :PUBDATE:  2025-09-04
-:ID:       320ebd17-3046-4c6d-b6bd-2d6ebc81866d
+:ID:       a7c0ac20-c279-4c02-b192-bcdac74cba46
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: Pushdown Compute Engine
@@ -33,7 +49,7 @@ a new concept for relational databases. Aurora PostgreSQL looks like this:
 :PROPERTIES:
 :RSS_PERMALINK: dsql-tpcb.html
 :PUBDATE:  2025-07-02
-:ID:       d1ca9d2a-bec4-4c5b-92c1-4bc1135c400f
+:ID:       b8ab5674-82c3-4221-b125-ee3215d05588
 :END:
 #+setupfile: ../templates/level0.org
 DSQL sucks at TPC-B
@@ -48,7 +64,7 @@ and team made a fantastic video on the DoiT YouTube channel:
 :PROPERTIES:
 :RSS_PERMALINK: dsql-tcpb.html
 :PUBDATE:  2025-07-02
-:ID:       1d14f460-c1e0-44b2-930b-6e1dc0de8342
+:ID:       da3a4784-b903-4799-b2ee-f6a26211bb38
 :END:
 #+setupfile: ../templates/level0.org
 DSQL sucks at TPC-B
@@ -58,7 +74,7 @@ This page is a redirect to [[file:dsql-tpcb.org]] because I can't spell.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-scales-to-zero.html
 :PUBDATE:  2025-06-18
-:ID:       81fa8f69-a30e-426d-93e7-9f16f6e44040
+:ID:       d46f0f03-d6f8-4698-960a-a7c01243191c
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL scales to zero
@@ -71,27 +87,11 @@ available applications. Aurora DSQL offers the fastest multi-Region reads and
 writes. It makes it effortless for customers to scale to meet any workload
 demand with zero infrastructure management and zero downtime maintenance.
 #+end_quote
-* [[file:/Users/bowes/code/blog/src/org/content/dsql-auth-troubleshooting.org][Troubleshooting problems with DSQL auth]]
-:PROPERTIES:
-:RSS_PERMALINK: dsql-auth-troubleshooting.html
-:PUBDATE:  2025-06-10
-:ID:       61a30014-eaac-485a-8493-4ac6cb50e60b
-:END:
-#+setupfile: ../templates/level0.org
-
-Troubleshooting problems with DSQL auth
-
-In this article, we'll look at some of the common ways folks get tripped up
-configuring their clients and credentials.
-
-Before continuing, I recommend reading [[file:dsql-auth.org][Aurora DSQL: How authentication and
-authorization works]], which should give you a robust mental model of how things
-work end to end.
 * [[file:/Users/bowes/code/blog/src/org/content/dsql-avoid-hot-keys.org][Aurora DSQL Best Practices: Avoid Hot keys]]
 :PROPERTIES:
 :RSS_PERMALINK: dsql-avoid-hot-keys.html
 :PUBDATE:  2025-06-06
-:ID:       b6a97e43-6616-4d0f-a03b-2250c450e6f3
+:ID:       5a3ef35c-86f8-4a6f-b4f2-cbd4198b0f92
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL Best Practices: Avoid hot keys
@@ -105,7 +105,7 @@ storage, it can be queried by future transactions.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-how-to-spend-a-dollar.html
 :PUBDATE:  2025-06-02
-:ID:       ccd4f3ce-6fdc-4888-bef3-5989fac22e14
+:ID:       0e060171-a4a8-427e-816a-c3ccab220655
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: How to spend a dollar
@@ -124,7 +124,7 @@ only charged for one logical copy of your data.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-circle-of-life.html
 :PUBDATE:  2025-05-23
-:ID:       43bf80ba-342e-43f4-8d84-17fa93764178
+:ID:       0c107b55-b38b-4575-8cb4-09ebc0c474b1
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL and the Circle of Life
@@ -140,7 +140,7 @@ reads     | {s}        |  apply changes
 :PROPERTIES:
 :RSS_PERMALINK: postgres-direct-tls.html
 :PUBDATE:  2025-05-21
-:ID:       1103e2f0-565b-4697-933a-87553371624d
+:ID:       0a034703-a35f-4c14-920d-15e56e338467
 :END:
 #+setupfile: ../templates/level0.org
 How direct TLS can speed up your connections
@@ -153,7 +153,7 @@ Curiously, this was only happening when in the AWS offices.
 
 ** Discovery
 :PROPERTIES:
-:ID:       06d139ab-df62-4d53-8fe5-d66f8f6a683b
+:ID:       8b685f1b-b870-41a2-bcda-bbe85ef89644
 :END:
 
 The trigger for this discovery was the public Preview of Aurora DSQL at
@@ -164,7 +164,7 @@ with DSQL off-VPN, and realized it was slower - way slower - than before.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-auth.html
 :PUBDATE:  2025-05-13
-:ID:       02215076-fb7a-4851-b9a8-c36695330a1c
+:ID:       eeaa00b1-5611-408f-8282-2901c427d6e8
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: How authentication and authorization works

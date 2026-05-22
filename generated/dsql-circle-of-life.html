@@ -1,54 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2025-06-10 Tue 14:59 -->
+<!-- 2026-05-22 Fri 13:46 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL and the Circle of Life</title>
 <meta name="author" content="Marc Bowes" />
 <meta name="generator" content="Org Mode" />
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/htmlize.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/bigblow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/hideshow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/responsive.css"/>
-<script type="text/javascript" src="assets/bigblow/js/jquery-1.11.0.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery-ui-1.10.2.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.localscroll-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.scrollTo-1.4.3.1-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.zclip.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/bigblow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/hideshow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.stickytableheaders.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/custom-overrides.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<script>
-// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&amp;dn=gpl-3.0.txt GPL-v3-or-Later
-     function CodeHighlightOn(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.add("code-highlighted");
-         target.classList.add("code-highlighted");
-       }
-     }
-     function CodeHighlightOff(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.remove("code-highlighted");
-         target.classList.remove("code-highlighted");
-       }
-     }
-// @license-end
-</script>
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
 </head>
 <body>
-<div id="content" class="h-full antialiased light">
-<div id="outline-container-org852d98b" class="outline-2">
-<h2 id="org852d98b">Aurora DSQL and the Circle of Life</h2>
-<div class="outline-text-2" id="text-org852d98b">
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-org061e9d2" class="outline-2">
+<h2 id="org061e9d2">Aurora DSQL and the Circle of Life</h2>
+<div class="outline-text-2" id="text-org061e9d2">
 
-<figure id="orgf714496">
+<figure id="org6bca12a">
 <img src="images/circle0.png" alt="circle0.png">
 
 </figure>
@@ -66,9 +40,9 @@ security, and so on. I won&rsquo;t be discussing those in detail, because each o
 those topics is deep and complex, and deserves its own focus.
 </p>
 </div>
-<div id="outline-container-org45aa156" class="outline-3">
-<h3 id="org45aa156">The flow of data</h3>
-<div class="outline-text-3" id="text-org45aa156">
+<div id="outline-container-org3d377fe" class="outline-3">
+<h3 id="org3d377fe">The flow of data</h3>
+<div class="outline-text-3" id="text-org3d377fe">
 <p>
 Aurora DSQL is based on PostgreSQL. The Query Processor (QP) component <i>is a
 running postgres process</i>, although we&rsquo;ve significantly modified it to work with
@@ -87,11 +61,11 @@ processed entirely locally by the QP. But what happens when you query a table:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">select</span> * <span style="color: #51afef;">from</span> test;
- id | <span style="color: #51afef;">value</span>
-<span style="color: #5B6268;">----</span><span style="color: #5B6268;">+-------</span>
-  <span style="color: #da8548; font-weight: bold;">1</span> |    <span style="color: #da8548; font-weight: bold;">10</span>
-(<span style="color: #da8548; font-weight: bold;">1</span> <span style="color: #ECBE7B;">row</span>)
+<pre class="src src-sql"><span class="org-keyword">select</span> * <span class="org-keyword">from</span> test;
+ id | <span class="org-keyword">value</span>
+<span class="org-comment-delimiter">----</span><span class="org-comment">+-------
+</span>  1 |    10
+(1 <span class="org-type">row</span>)
 </pre>
 </div>
 
@@ -112,7 +86,7 @@ But how did storage get the rows in the first place?
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">insert</span> <span style="color: #51afef;">into</span> test <span style="color: #51afef;">values</span> (<span style="color: #da8548; font-weight: bold;">1</span>, <span style="color: #da8548; font-weight: bold;">10</span>); <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">autocommit</span>
+<pre class="src src-sql"><span class="org-keyword">insert</span> <span class="org-keyword">into</span> test <span class="org-keyword">values</span> (1, 10); <span class="org-comment-delimiter">-- </span><span class="org-comment">autocommit</span>
 </pre>
 </div>
 
@@ -145,7 +119,7 @@ storage. Then, they draw the Circle of Life:
 </p>
 
 
-<figure id="org9b731f5">
+<figure id="org3cc091a">
 <img src="images/circle1.png" alt="circle1.png">
 
 </figure>
@@ -164,9 +138,9 @@ the message across. The Circle did for me, and I hope it does for you.
 </p>
 </div>
 </div>
-<div id="outline-container-org6833c4d" class="outline-3">
-<h3 id="org6833c4d">The flow of time</h3>
-<div class="outline-text-3" id="text-org6833c4d">
+<div id="outline-container-orgd15a8db" class="outline-3">
+<h3 id="orgd15a8db">The flow of time</h3>
+<div class="outline-text-3" id="text-orgd15a8db">
 <p>
 Now you may be thinking: <i>How do we know that storage is up to date?</i> We&rsquo;ve just
 inserted our <code>(1, 100)</code> tuple and got a successful commit. Then, we run our
@@ -179,7 +153,7 @@ The change is <i>trying</i> to reach storage, but it&rsquo;s stuck in traffic:
 </p>
 
 
-<figure id="org48913cf">
+<figure id="orge2fc11a">
 <img src="images/circle2.png" alt="circle2.png">
 
 </figure>
@@ -228,18 +202,18 @@ networking failures.
 </p>
 </div>
 </div>
-<div id="outline-container-orged5f4e6" class="outline-3">
-<h3 id="orged5f4e6">Implications</h3>
-<div class="outline-text-3" id="text-orged5f4e6">
+<div id="outline-container-orgcd0a091" class="outline-3">
+<h3 id="orgcd0a091">Implications</h3>
+<div class="outline-text-3" id="text-orgcd0a091">
 <p>
 I&rsquo;m going to share some <i>positive</i> implications of this architecture. In a
 future article, we&rsquo;ll talk about some of the patterns that don&rsquo;t work so well on
 this architecture, and what you should do instead.
 </p>
 </div>
-<div id="outline-container-org619676f" class="outline-4">
-<h4 id="org619676f">It scales like crazy</h4>
-<div class="outline-text-4" id="text-org619676f">
+<div id="outline-container-org5c4577b" class="outline-4">
+<h4 id="org5c4577b">It scales like crazy</h4>
+<div class="outline-text-4" id="text-org5c4577b">
 <p>
 The whole point of a distributed architecture like DSQL is to enable better
 scalability, availability and so on (read <a href="https://brooker.co.za/blog/2020/01/02/why-distributed.html">Why do we need distributed systems?</a>).
@@ -248,7 +222,7 @@ your picture now looks like this:
 </p>
 
 
-<figure id="org337fb25">
+<figure id="org1b91ad0">
 <img src="images/circle3.png" alt="circle3.png">
 
 </figure>
@@ -259,7 +233,7 @@ increase in traffic, add more storage capacity, and now suddenly you have:
 </p>
 
 
-<figure id="org460d48b">
+<figure id="org01f2ba1">
 <img src="images/circle4.png" alt="circle4.png">
 
 </figure>
@@ -278,9 +252,9 @@ connection to DSQL, you&rsquo;ve already scaled out.
 </p>
 </div>
 </div>
-<div id="outline-container-orge32eed4" class="outline-4">
-<h4 id="orge32eed4">No eventual consistency</h4>
-<div class="outline-text-4" id="text-orge32eed4">
+<div id="outline-container-org6083c9f" class="outline-4">
+<h4 id="org6083c9f">No eventual consistency</h4>
+<div class="outline-text-4" id="text-org6083c9f">
 <p>
 In DSQL, there is <b>no eventual consistency, at any scale.</b>
 </p>
@@ -326,9 +300,9 @@ But it gets even cooler than that.
 </p>
 </div>
 </div>
-<div id="outline-container-orgd9212bb" class="outline-4">
-<h4 id="orgd9212bb">No eventual consistency, even across Regions</h4>
-<div class="outline-text-4" id="text-orgd9212bb">
+<div id="outline-container-org87595fc" class="outline-4">
+<h4 id="org87595fc">No eventual consistency, even across Regions</h4>
+<div class="outline-text-4" id="text-org87595fc">
 <p>
 In DSQL, there is <b>no eventual consistency, at any scale, even when doing
 multi-Region.</b>
@@ -341,7 +315,7 @@ open the next picture in a new tab:
 </p>
 
 
-<figure id="orgee1224f">
+<figure id="org3074689">
 <img src="images/circle5.png" alt="circle5.png">
 
 </figure>
@@ -362,7 +336,7 @@ Moon. On Earth, we insert some data:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">insert</span> <span style="color: #51afef;">into</span> test <span style="color: #51afef;">values</span> (<span style="color: #da8548; font-weight: bold;">1</span>, <span style="color: #da8548; font-weight: bold;">10</span>); <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">autocommit</span>
+<pre class="src src-sql"><span class="org-keyword">insert</span> <span class="org-keyword">into</span> test <span class="org-keyword">values</span> (1, 10); <span class="org-comment-delimiter">-- </span><span class="org-comment">autocommit</span>
 </pre>
 </div>
 
@@ -373,7 +347,7 @@ run:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">select</span> * <span style="color: #51afef;">from</span> test;
+<pre class="src src-sql"><span class="org-keyword">select</span> * <span class="org-keyword">from</span> test;
 </pre>
 </div>
 
@@ -387,9 +361,9 @@ time the astronaut runs her query, there&rsquo;s no need to wait.
 </div>
 </div>
 </div>
-<div id="outline-container-org67df2d1" class="outline-3">
-<h3 id="org67df2d1">Summary</h3>
-<div class="outline-text-3" id="text-org67df2d1">
+<div id="outline-container-orgac363ab" class="outline-3">
+<h3 id="orgac363ab">Summary</h3>
+<div class="outline-text-3" id="text-orgac363ab">
 <p>
 In this article, we&rsquo;ve taken a look at how data flows through the DSQL
 architecture, and how this design allows for horizontal scaling without eventual

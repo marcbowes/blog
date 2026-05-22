@@ -14,8 +14,8 @@
   <link>https://marc-bowes.com</link>
   <description><![CDATA[]]></description>
   <language>en</language>
-  <pubDate>Wed, 13 May 2026 15:09:34 -0700</pubDate>
-  <lastBuildDate>Wed, 13 May 2026 15:09:34 -0700</lastBuildDate>
+  <pubDate>Fri, 22 May 2026 14:02:00 -0700</pubDate>
+  <lastBuildDate>Fri, 22 May 2026 14:02:00 -0700</lastBuildDate>
   <generator>Emacs 31.0 Org-mode 9.7.39</generator>
   <webMaster>bowes@amazon.com (Marc Bowes)</webMaster>
   <image>
@@ -24,6 +24,29 @@
     <link>https://marc-bowes.com</link>
   </image>
 
+  <item>
+    <title>file:/Users/bowes/code/blog/src/org/content/dsql-auth-troubleshooting.org</title>
+    <link>https://marc-bowes.com/dsql-auth-troubleshooting.html</link>
+    <author>bowes@amazon.com (Marc Bowes)</author>
+    <guid isPermaLink="false">https://marc-bowes.com/dsql-auth-troubleshooting.html</guid>
+    <pubDate>Fri, 22 May 2026 00:00:00 -0700</pubDate>
+
+    <description><![CDATA[<p>
+    Troubleshooting problems with DSQL auth
+    </p>
+
+    <p>
+    In this article, we'll look at some of the common ways folks get tripped up
+    configuring their clients and credentials.
+    </p>
+
+    <p>
+    Before continuing, I recommend reading <a href="dsql-auth.html">Aurora DSQL: How authentication and
+    authorization works</a>, which should give you a robust mental model of how things
+    work end to end.
+    </p>
+    ]]></description>
+  </item>
   <item>
     <title>file:/Users/bowes/code/blog/src/org/content/dsql-coupler.org</title>
     <link>https://marc-bowes.com/dsql-coupler.html</link>
@@ -135,29 +158,6 @@
     ]]></description>
   </item>
   <item>
-    <title>file:/Users/bowes/code/blog/src/org/content/dsql-auth-troubleshooting.org</title>
-    <link>https://marc-bowes.com/dsql-auth-troubleshooting.html</link>
-    <author>bowes@amazon.com (Marc Bowes)</author>
-    <guid isPermaLink="false">https://marc-bowes.com/dsql-auth-troubleshooting.html</guid>
-    <pubDate>Tue, 10 Jun 2025 00:00:00 -0700</pubDate>
-
-    <description><![CDATA[<p>
-    Troubleshooting problems with DSQL auth
-    </p>
-
-    <p>
-    In this article, we'll look at some of the common ways folks get tripped up
-    configuring their clients and credentials.
-    </p>
-
-    <p>
-    Before continuing, I recommend reading <a href="dsql-auth.html">Aurora DSQL: How authentication and
-    authorization works</a>, which should give you a robust mental model of how things
-    work end to end.
-    </p>
-    ]]></description>
-  </item>
-  <item>
     <title>file:/Users/bowes/code/blog/src/org/content/dsql-avoid-hot-keys.org</title>
     <link>https://marc-bowes.com/dsql-avoid-hot-keys.html</link>
     <author>bowes@amazon.com (Marc Bowes)</author>
@@ -175,7 +175,7 @@
     </p>
 
 
-    <figure id="org566d563">
+    <figure id="org0f146e7">
     <img src="images/circle1.png" alt="circle1.png">
 
     </figure>
@@ -262,9 +262,9 @@
     <i>without using the VPN</i>, their connections were taking around 3 seconds.
     Curiously, this was only happening when in the AWS offices.
     </p>
-    <div id="outline-container-orgd759149" class="outline-3">
-    <h3 id="orgd759149">Discovery</h3>
-    <div class="outline-text-3" id="text-orgd759149">
+    <div id="outline-container-orgd277b40" class="outline-3">
+    <h3 id="orgd277b40">Discovery</h3>
+    <div class="outline-text-3" id="text-orgd277b40">
     <p>
     The trigger for this discovery was the public Preview of Aurora DSQL at
     re:Invent 2024. Before the public release, access to DSQL had been restricted,

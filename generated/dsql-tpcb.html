@@ -1,53 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2025-08-13 Wed 10:24 -->
+<!-- 2026-05-22 Fri 13:46 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>DSQL sucks at TPC-B</title>
 <meta name="author" content="Marc Bowes" />
 <meta name="generator" content="Org Mode" />
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/htmlize.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/bigblow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/hideshow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/responsive.css"/>
-<script type="text/javascript" src="assets/bigblow/js/jquery-1.11.0.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery-ui-1.10.2.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.localscroll-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.scrollto-1.4.3.1-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.zclip.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/bigblow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/hideshow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.stickytableheaders.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/custom-overrides.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed">
-<script>
-// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&amp;dn=gpl-3.0.txt GPL-v3-or-Later
-     function CodeHighlightOn(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.add("code-highlighted");
-         target.classList.add("code-highlighted");
-       }
-     }
-     function CodeHighlightOff(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.remove("code-highlighted");
-         target.classList.remove("code-highlighted");
-       }
-     }
-// @license-end
-</script>
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
 </head>
 <body>
-<div id="content" class="h-full antialiased light">
-<div id="outline-container-org0a0300b" class="outline-2">
-<h2 id="org0a0300b">DSQL sucks at TPC-B</h2>
-<div class="outline-text-2" id="text-org0a0300b">
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-org5f19d3c" class="outline-2">
+<h2 id="org5f19d3c">DSQL sucks at TPC-B</h2>
+<div class="outline-text-2" id="text-org5f19d3c">
 <p>
 Recently Kate Gowron from DoiT published <a href="https://engineering.doit.com/comparing-aurora-distributed-sql-vs-aurora-serverless-v2-a-practical-cost-analysis-f7cf9cd2dbf8">Comparing Aurora DSQL vs. Aurora
 Serverless v2: A Practical Cost Analysis</a> on Medium.
@@ -71,9 +44,9 @@ Kate is clearly an expert. Her presentation is on point, and it was a pleasure
 listening to her.
 </p>
 </div>
-<div id="outline-container-orgd111dd6" class="outline-3">
-<h3 id="orgd111dd6">Chapter 1: In which Marc gets sad</h3>
-<div class="outline-text-3" id="text-orgd111dd6">
+<div id="outline-container-org767cf45" class="outline-3">
+<h3 id="org767cf45">Chapter 1: In which Marc gets sad</h3>
+<div class="outline-text-3" id="text-org767cf45">
 <p>
 When a colleague shared her recent Medium article, I immediately gave it a read.
 I knew what Kate thought about DSQL <i>in theory</i>, but now that DSQL has been out
@@ -141,26 +114,26 @@ and how to use DSQL.
 </p>
 </div>
 </div>
-<div id="outline-container-orgc966a43" class="outline-3">
-<h3 id="orgc966a43">Chapter 2: The setup</h3>
-<div class="outline-text-3" id="text-orgc966a43">
+<div id="outline-container-orgb207692" class="outline-3">
+<h3 id="orgb207692">Chapter 2: The setup</h3>
+<div class="outline-text-3" id="text-orgb207692">
 <p>
 In Kate&rsquo;s article, she runs the following command:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">pgbench -n -p <span style="color: #da8548; font-weight: bold;">60</span> -h <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">DB_HOST</span><span style="color: #98be65;">"</span> -p <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">DB_PORT</span><span style="color: #98be65;">"</span> -U <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">DB_USER</span><span style="color: #98be65;">"</span> -d <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">DB_NAME</span><span style="color: #98be65;">"</span> -c <span style="color: #da8548; font-weight: bold;">1</span> -j <span style="color: #da8548; font-weight: bold;">2</span> -t <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">NUMBER_OF_TRANSACTIONS</span><span style="color: #98be65;">"</span>
+<pre class="src src-sh">pgbench -n -p 60 -h <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">DB_HOST</span></span><span class="org-string">"</span> -p <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">DB_PORT</span></span><span class="org-string">"</span> -U <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">DB_USER</span></span><span class="org-string">"</span> -d <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">DB_NAME</span></span><span class="org-string">"</span> -c 1 -j 2 -t <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">NUMBER_OF_TRANSACTIONS</span></span><span class="org-string">"</span>
 
-transaction type: &lt;builtin: TPC-B <span style="color: #51afef;">(</span>sort of<span style="color: #51afef;">)</span>&gt;
-scaling factor: <span style="color: #da8548; font-weight: bold;">1</span>
+transaction type: &lt;builtin: TPC-B (sort of)&gt;
+scaling factor: 1
 query mode: simple
-number of clients: <span style="color: #da8548; font-weight: bold;">1</span>
-number of threads: <span style="color: #da8548; font-weight: bold;">1</span>
-number of transactions per client: <span style="color: #da8548; font-weight: bold;">100000</span>
+number of clients: 1
+number of threads: 1
+number of transactions per client: 100000
 number of transactions actually processed: 100000/100000
-latency <span style="color: #dcaeea;">average</span> = <span style="color: #da8548; font-weight: bold;">19.700</span> ms
-initial connection <span style="color: #dcaeea;">time</span> = <span style="color: #da8548; font-weight: bold;">243.453</span> ms
-<span style="color: #dcaeea;">tps</span> = <span style="color: #da8548; font-weight: bold;">50.760523</span> <span style="color: #51afef;">(</span>without initial connection time<span style="color: #51afef;">)</span>
+latency <span class="org-variable-name">average</span> = 19.700 ms
+initial connection <span class="org-variable-name">time</span> = 243.453 ms
+<span class="org-variable-name">tps</span> = 50.760523 (without initial connection time)
 </pre>
 </div>
 
@@ -176,21 +149,21 @@ script is <b>TPC-B (sort of)</b>, which looks like this:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-c"><span style="color: #51afef;">{</span>
-    <span style="color: #98be65;">"tpcb-like"</span>,
-    <span style="color: #98be65;">"&lt;builtin: TPC-B (sort of)&gt;"</span>,
-    <span style="color: #98be65;">"\\set aid random(1, "</span> CppAsString2<span style="color: #c678dd;">(</span>naccounts<span style="color: #c678dd;">)</span> <span style="color: #98be65;">" * :scale)\n"</span>
-    <span style="color: #98be65;">"\\set bid random(1, "</span> CppAsString2<span style="color: #c678dd;">(</span>nbranches<span style="color: #c678dd;">)</span> <span style="color: #98be65;">" * :scale)\n"</span>
-    <span style="color: #98be65;">"\\set tid random(1, "</span> CppAsString2<span style="color: #c678dd;">(</span>ntellers<span style="color: #c678dd;">)</span> <span style="color: #98be65;">" * :scale)\n"</span>
-    <span style="color: #98be65;">"\\set delta random(-5000, 5000)\n"</span>
-    <span style="color: #98be65;">"BEGIN;\n"</span>
-    <span style="color: #98be65;">"UPDATE pgbench_accounts SET abalance = abalance + :delta WHERE aid = :aid;\n"</span>
-    <span style="color: #98be65;">"SELECT abalance FROM pgbench_accounts WHERE aid = :aid;\n"</span>
-    <span style="color: #98be65;">"UPDATE pgbench_tellers SET tbalance = tbalance + :delta WHERE tid = :tid;\n"</span>
-    <span style="color: #98be65;">"UPDATE pgbench_branches SET bbalance = bbalance + :delta WHERE bid = :bid;\n"</span>
-    <span style="color: #98be65;">"INSERT INTO pgbench_history (tid, bid, aid, delta, mtime) VALUES (:tid, :bid, :aid, :delta, CURRENT_TIMESTAMP);\n"</span>
-    <span style="color: #98be65;">"END;\n"</span>
-<span style="color: #51afef;">}</span>,
+<pre class="src src-c">{
+    <span class="org-string">"tpcb-like"</span>,
+    <span class="org-string">"&lt;builtin: TPC-B (sort of)&gt;"</span>,
+    <span class="org-string">"\\set aid random(1, "</span> CppAsString2(naccounts) <span class="org-string">" * :scale)\n"</span>
+    <span class="org-string">"\\set bid random(1, "</span> CppAsString2(nbranches) <span class="org-string">" * :scale)\n"</span>
+    <span class="org-string">"\\set tid random(1, "</span> CppAsString2(ntellers) <span class="org-string">" * :scale)\n"</span>
+    <span class="org-string">"\\set delta random(-5000, 5000)\n"</span>
+    <span class="org-string">"BEGIN;\n"</span>
+    <span class="org-string">"UPDATE pgbench_accounts SET abalance = abalance + :delta WHERE aid = :aid;\n"</span>
+    <span class="org-string">"SELECT abalance FROM pgbench_accounts WHERE aid = :aid;\n"</span>
+    <span class="org-string">"UPDATE pgbench_tellers SET tbalance = tbalance + :delta WHERE tid = :tid;\n"</span>
+    <span class="org-string">"UPDATE pgbench_branches SET bbalance = bbalance + :delta WHERE bid = :bid;\n"</span>
+    <span class="org-string">"INSERT INTO pgbench_history (tid, bid, aid, delta, mtime) VALUES (:tid, :bid, :aid, :delta, CURRENT_TIMESTAMP);\n"</span>
+    <span class="org-string">"END;\n"</span>
+},
 </pre>
 </div>
 
@@ -201,19 +174,19 @@ go. For now, let&rsquo;s try replicate Kate&rsquo;s results.
 
 <div class="org-src-container">
 <pre class="src src-sh">$ aws dsql create-cluster --no-deletion-protection
-<span style="color: #51afef;">{</span>
-    <span style="color: #98be65;">"identifier"</span>: <span style="color: #98be65;">"4aabugk53f6nrpbfogoziglici"</span>,
-    <span style="color: #98be65;">"arn"</span>: <span style="color: #98be65;">"arn:aws:dsql:us-west-2:332656840177:cluster/4aabugk53f6nrpbfogoziglici"</span>,
-    <span style="color: #98be65;">"status"</span>: <span style="color: #98be65;">"CREATING"</span>,
-    <span style="color: #98be65;">"creationTime"</span>: <span style="color: #98be65;">"2025-07-02T11:16:05.736000-07:00"</span>,
-    <span style="color: #98be65;">"deletionProtectionEnabled"</span>: false
-<span style="color: #51afef;">}</span>
+{
+    <span class="org-string">"identifier"</span>: <span class="org-string">"4aabugk53f6nrpbfogoziglici"</span>,
+    <span class="org-string">"arn"</span>: <span class="org-string">"arn:aws:dsql:us-west-2:332656840177:cluster/4aabugk53f6nrpbfogoziglici"</span>,
+    <span class="org-string">"status"</span>: <span class="org-string">"CREATING"</span>,
+    <span class="org-string">"creationTime"</span>: <span class="org-string">"2025-07-02T11:16:05.736000-07:00"</span>,
+    <span class="org-string">"deletionProtectionEnabled"</span>: false
+}
 
 aws dsql wait cluster-active --identifier 4aabugk53f6nrpbfogoziglici
 </pre>
 </div>
 
-<aside id="orgfffff78">
+<aside id="org2b016cf">
 <p>
 Did you know that the AWS CLI supports <i>waiters</i>? Waiters are a feature found in
 most AWS SDKs and Tools that make it easier to wait for a resource to reach a
@@ -231,8 +204,8 @@ cluster with the right schema and records. If you&rsquo;re not familiar with
 <div class="org-src-container">
 <pre class="src src-sh">Initialization options:
   -i, --initialize         invokes initialization mode
-  -I, --init-steps=<span style="color: #51afef;">[</span>dtgGvpf<span style="color: #51afef;">]</span>+ <span style="color: #51afef;">(</span>default <span style="color: #98be65;">"dtgvp"</span><span style="color: #51afef;">)</span>
-                           run selected initialization steps,<span style="color: #51afef;"> in</span> the specified order
+  -I, --init-steps=[dtgGvpf]+ (default <span class="org-string">"dtgvp"</span>)
+                           run selected initialization steps,<span class="org-keyword"> in</span> the specified order
                            d: drop any existing pgbench tables
                            t: create the tables used by the standard pgbench scenario
                            g: generate data, client-side
@@ -248,12 +221,12 @@ The <code>init-steps</code> are going to be important. For now, let&rsquo;s setu
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span style="color: #c678dd;">export</span> <span style="color: #dcaeea;">AWS_REGION</span>=us-west-2
-<span style="color: #c678dd;">export</span> <span style="color: #dcaeea;">PGHOST</span>=4aabugk53f6nrpbfogoziglici.dsql.us-west-2.on.aws
-<span style="color: #c678dd;">export</span> <span style="color: #dcaeea;">PGUSER</span>=admin
-<span style="color: #c678dd;">export</span> <span style="color: #dcaeea;">PGPASSWORD</span>=$<span style="color: #51afef;">(</span>aws dsql generate-db-connect-admin-auth-token --hostname $<span style="color: #dcaeea;">PGHOST</span> --expires-in <span style="color: #da8548; font-weight: bold;">86400</span><span style="color: #51afef;">)</span>
-<span style="color: #c678dd;">export</span> <span style="color: #dcaeea;">PGSSLMODE</span>=require
-<span style="color: #c678dd;">export</span> <span style="color: #dcaeea;">PGDATABASE</span>=postgres
+<pre class="src src-sh"><span class="org-builtin">export</span> <span class="org-variable-name">AWS_REGION</span>=us-west-2
+<span class="org-builtin">export</span> <span class="org-variable-name">PGHOST</span>=4aabugk53f6nrpbfogoziglici.dsql.us-west-2.on.aws
+<span class="org-builtin">export</span> <span class="org-variable-name">PGUSER</span>=admin
+<span class="org-builtin">export</span> <span class="org-variable-name">PGPASSWORD</span>=$(aws dsql generate-db-connect-admin-auth-token --hostname $<span class="org-variable-name">PGHOST</span> --expires-in 86400)
+<span class="org-builtin">export</span> <span class="org-variable-name">PGSSLMODE</span>=require
+<span class="org-builtin">export</span> <span class="org-variable-name">PGDATABASE</span>=postgres
 </pre>
 </div>
 
@@ -266,13 +239,13 @@ for 24 hours.
 <pre class="src src-sh">$ pgbench -i
 
 dropping old tables...
-NOTICE:  table <span style="color: #98be65;">"pgbench_accounts"</span> does not exist, skipping
-NOTICE:  table <span style="color: #98be65;">"pgbench_branches"</span> does not exist, skipping
-NOTICE:  table <span style="color: #98be65;">"pgbench_history"</span> does not exist, skipping
-NOTICE:  table <span style="color: #98be65;">"pgbench_tellers"</span> does not exist, skipping
+NOTICE:  table <span class="org-string">"pgbench_accounts"</span> does not exist, skipping
+NOTICE:  table <span class="org-string">"pgbench_branches"</span> does not exist, skipping
+NOTICE:  table <span class="org-string">"pgbench_history"</span> does not exist, skipping
+NOTICE:  table <span class="org-string">"pgbench_tellers"</span> does not exist, skipping
 creating tables...
 pgbench: error: query failed: ERROR:  WITH clause not supported for CREATE TABLE
-pgbench: detail: Query was: create table pgbench_tellers<span style="color: #51afef;">(</span>tid int not null,bid int,tbalance int,filler char<span style="color: #c678dd;">(</span><span style="color: #da8548; font-weight: bold;">84</span><span style="color: #c678dd;">)</span><span style="color: #51afef;">)</span> with <span style="color: #51afef;">(</span><span style="color: #dcaeea;">fillfactor</span>=<span style="color: #da8548; font-weight: bold;">100</span><span style="color: #51afef;">)</span>
+pgbench: detail: Query was: create table pgbench_tellers(tid int not null,bid int,tbalance int,filler char(84)) with (<span class="org-variable-name">fillfactor</span>=100)
 </pre>
 </div>
 
@@ -323,10 +296,10 @@ assign a synthetic hidden ID.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">create</span> <span style="color: #51afef;">table</span> <span style="color: #c678dd;">pgbench_history</span>(tid <span style="color: #ECBE7B;">int</span>,bid <span style="color: #ECBE7B;">int</span>,aid <span style="color: #ECBE7B;">int</span>,delta <span style="color: #ECBE7B;">int</span>,mtime <span style="color: #ECBE7B;">timestamp</span>,filler <span style="color: #ECBE7B;">char</span>(<span style="color: #da8548; font-weight: bold;">22</span>));
-<span style="color: #51afef;">create</span> <span style="color: #51afef;">table</span> <span style="color: #c678dd;">pgbench_tellers</span>(tid <span style="color: #ECBE7B;">int</span> <span style="color: #51afef;">primary</span> <span style="color: #51afef;">key</span>,bid <span style="color: #ECBE7B;">int</span>,tbalance <span style="color: #ECBE7B;">int</span>,filler <span style="color: #ECBE7B;">char</span>(<span style="color: #da8548; font-weight: bold;">84</span>));
-<span style="color: #51afef;">create</span> <span style="color: #51afef;">table</span> <span style="color: #c678dd;">pgbench_accounts</span>(aid <span style="color: #ECBE7B;">int</span> <span style="color: #51afef;">primary</span> <span style="color: #51afef;">key</span>,bid <span style="color: #ECBE7B;">int</span>,abalance <span style="color: #ECBE7B;">int</span>,filler <span style="color: #ECBE7B;">char</span>(<span style="color: #da8548; font-weight: bold;">84</span>));
-<span style="color: #51afef;">create</span> <span style="color: #51afef;">table</span> <span style="color: #c678dd;">pgbench_branches</span>(bid <span style="color: #ECBE7B;">int</span> <span style="color: #51afef;">primary</span> <span style="color: #51afef;">key</span>,bbalance <span style="color: #ECBE7B;">int</span>,filler <span style="color: #ECBE7B;">char</span>(<span style="color: #da8548; font-weight: bold;">88</span>));
+<pre class="src src-sql"><span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">pgbench_history</span>(tid <span class="org-type">int</span>,bid <span class="org-type">int</span>,aid <span class="org-type">int</span>,delta <span class="org-type">int</span>,mtime <span class="org-type">timestamp</span>,filler <span class="org-type">char</span>(22));
+<span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">pgbench_tellers</span>(tid <span class="org-type">int</span> <span class="org-keyword">primary</span> <span class="org-keyword">key</span>,bid <span class="org-type">int</span>,tbalance <span class="org-type">int</span>,filler <span class="org-type">char</span>(84));
+<span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">pgbench_accounts</span>(aid <span class="org-type">int</span> <span class="org-keyword">primary</span> <span class="org-keyword">key</span>,bid <span class="org-type">int</span>,abalance <span class="org-type">int</span>,filler <span class="org-type">char</span>(84));
+<span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">pgbench_branches</span>(bid <span class="org-type">int</span> <span class="org-keyword">primary</span> <span class="org-keyword">key</span>,bbalance <span class="org-type">int</span>,filler <span class="org-type">char</span>(88));
 </pre>
 </div>
 
@@ -340,7 +313,7 @@ with generating data for our tables:
 
 <div class="org-src-container">
 <pre class="src src-sh">pgbench -i --init-steps g
-generating data <span style="color: #51afef;">(</span>client-side<span style="color: #51afef;">)</span>...
+generating data (client-side)...
 pgbench: error: query failed: ERROR:  unsupported statement: Truncate
 pgbench: detail: Query was: truncate table pgbench_accounts, pgbench_branches, pgbench_history, pgbench_tellers
 </pre>
@@ -351,14 +324,14 @@ What about the other option, <code>G: generate data, server-side</code>?
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">pgbench -i <span style="color: #5B6268;">--</span><span style="color: #5B6268;">init-steps G</span>
-generating <span style="color: #51afef;">data</span> (server-side)...
-pgbench: error: query failed: ERROR:  unsupported <span style="color: #51afef;">statement</span>: Truncate
-pgbench: detail: Query was: truncate <span style="color: #51afef;">table</span> pgbench_accounts, pgbench_branches, pgbench_history, pgbench_tellers
+<pre class="src src-sql">pgbench -i <span class="org-comment-delimiter">--</span><span class="org-comment">init-steps G
+</span>generating <span class="org-keyword">data</span> (server-side)...
+pgbench: error: query failed: ERROR:  unsupported <span class="org-keyword">statement</span>: Truncate
+pgbench: detail: Query was: truncate <span class="org-keyword">table</span> pgbench_accounts, pgbench_branches, pgbench_history, pgbench_tellers
 </pre>
 </div>
 
-<aside id="orgf27e109">
+<aside id="org46c8833">
 <p>
 As of our public release (about a month ago), DSQL doesn&rsquo;t support some features
 like <code>truncate</code>. <code>truncate</code> is one of those features that doesn&rsquo;t work out of
@@ -389,21 +362,21 @@ it&rsquo;s hardcoded:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-c"><span style="color: #51afef;">static</span> <span style="color: #ECBE7B;">void</span>
-<span style="color: #c678dd;">initGenerateDataServerSide</span><span style="color: #51afef;">(</span><span style="color: #ECBE7B;">PGconn</span> *<span style="color: #dcaeea;">con</span><span style="color: #51afef;">)</span>
-<span style="color: #51afef;">{</span>
-    <span style="color: #ECBE7B;">PQExpBufferData</span> <span style="color: #dcaeea;">sql</span>;
+<pre class="src src-c"><span class="org-keyword">static</span> <span class="org-type">void</span>
+<span class="org-function-name">initGenerateDataServerSide</span>(<span class="org-type">PGconn</span> *<span class="org-variable-name">con</span>)
+{
+    <span class="org-type">PQExpBufferData</span> <span class="org-variable-name">sql</span>;
 
-    fprintf<span style="color: #c678dd;">(</span>stderr, <span style="color: #98be65;">"generating data (server-side)...\n"</span><span style="color: #c678dd;">)</span>;
+    fprintf(stderr, <span class="org-string">"generating data (server-side)...\n"</span>);
 
-    <span style="color: #5B6268;">/*</span>
-<span style="color: #5B6268;">     * we do all of this in one transaction to enable the backend's</span>
-<span style="color: #5B6268;">     * data-loading optimizations</span>
-<span style="color: #5B6268;">     */</span>
-    executeStatement<span style="color: #c678dd;">(</span>con, <span style="color: #98be65;">"begin"</span><span style="color: #c678dd;">)</span>;
+    <span class="org-comment-delimiter">/*</span><span class="org-comment">
+     * we do all of this in one transaction to enable the backend's
+     * data-loading optimizations
+</span><span class="org-comment-delimiter">     */</span>
+    executeStatement(con, <span class="org-string">"begin"</span>);
 
-    <span style="color: #5B6268;">/* </span><span style="color: #5B6268;">truncate away any old data</span><span style="color: #5B6268;"> */</span>
-    initTruncateTables<span style="color: #c678dd;">(</span>con<span style="color: #c678dd;">)</span>;
+    <span class="org-comment-delimiter">/* </span><span class="org-comment">truncate away any old data</span><span class="org-comment-delimiter"> */</span>
+    initTruncateTables(con);
 </pre>
 </div>
 
@@ -425,15 +398,15 @@ query ran:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-c">printfPQExpBuffer<span style="color: #51afef;">(</span>&amp;sql,
-                  <span style="color: #98be65;">"insert into pgbench_accounts(aid,bid,abalance,filler) "</span>
-                  <span style="color: #98be65;">"select aid, (aid - 1) / %d + 1, 0, '' "</span>
-                  <span style="color: #98be65;">"from generate_series(1, "</span> INT64_FORMAT <span style="color: #98be65;">") as aid"</span>,
-                  naccounts, <span style="color: #c678dd;">(</span><span style="color: #ECBE7B;">int64</span><span style="color: #c678dd;">)</span> <span style="color: #ECBE7B;">naccounts</span> * <span style="color: #dcaeea;">scale</span><span style="color: #51afef;">)</span>;
+<pre class="src src-c">printfPQExpBuffer(&amp;sql,
+                  <span class="org-string">"insert into pgbench_accounts(aid,bid,abalance,filler) "</span>
+                  <span class="org-string">"select aid, (aid - 1) / %d + 1, 0, '' "</span>
+                  <span class="org-string">"from generate_series(1, "</span> INT64_FORMAT <span class="org-string">") as aid"</span>,
+                  <span class="org-type">naccounts</span>, (<span class="org-type">int64</span>) <span class="org-type">naccounts</span> * <span class="org-variable-name">scale</span>);
 </pre>
 </div>
 
-<aside id="orgddfb495">
+<aside id="org92b2f7d">
 <p>
 In DSQL, we limit transactions to a maximum of 3000 rows. There are some really
 good reasons for this, which I&rsquo;ll be describing in my series on the pros and
@@ -456,11 +429,11 @@ easy for you, did we?
 </p>
 </div>
 </div>
-<div id="outline-container-org3c3d0eb" class="outline-3">
-<h3 id="org3c3d0eb">Chapter 3: Adding DSQL support to <code>pgbench</code></h3>
-<div class="outline-text-3" id="text-org3c3d0eb">
+<div id="outline-container-orgaf8c117" class="outline-3">
+<h3 id="orgaf8c117">Chapter 3: Adding DSQL support to <code>pgbench</code></h3>
+<div class="outline-text-3" id="text-orgaf8c117">
 
-<figure id="org7b39a4d">
+<figure id="org3503cbe">
 <img src="https://imgs.xkcd.com/comics/is_it_worth_the_time.png" alt="is_it_worth_the_time.png">
 
 </figure>
@@ -486,11 +459,11 @@ There&rsquo;s an install link in the README, after which you should be able to u
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">pdsql --host=your-dsql-endpoint.example.com --user=admin --port=<span style="color: #da8548; font-weight: bold;">5432</span> --dbname=postgres
+<pre class="src src-sh">pdsql --host=your-dsql-endpoint.example.com --user=admin --port=5432 --dbname=postgres
 </pre>
 </div>
 
-<aside id="org219c6bf">
+<aside id="orgfdb7fb4">
 <p>
 <code>pdsql</code> is literally the same thing as <code>psql --dsql</code>, which is the new flag I
 added. When this flag is set, <code>psql</code> will automatically generate tokens and
@@ -520,7 +493,7 @@ initialization incompatibilities. Here are all the changes I had to make:
 </ul></li>
 </ol>
 
-<aside id="org86a7e0e">
+<aside id="orgea9e6ec">
 <p>
 In this workload, partitions are used to improve performance of the workload. If
 you run <code>pgbench .. --initialize --scale 10</code>, then pgbench will automatically
@@ -550,63 +523,63 @@ Ok, let&rsquo;s try it:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">$ pgbench --dsql --host $<span style="color: #dcaeea;">PGHOST</span> --user admin --dbname postgres -i
+<pre class="src src-sh">$ pgbench --dsql --host $<span class="org-variable-name">PGHOST</span> --user admin --dbname postgres -i
 dropping old tables...
-NOTICE:  table <span style="color: #98be65;">"pgbench_accounts"</span> does not exist, skipping
-NOTICE:  table <span style="color: #98be65;">"pgbench_branches"</span> does not exist, skipping
-NOTICE:  table <span style="color: #98be65;">"pgbench_history"</span> does not exist, skipping
-NOTICE:  table <span style="color: #98be65;">"pgbench_tellers"</span> does not exist, skipping
+NOTICE:  table <span class="org-string">"pgbench_accounts"</span> does not exist, skipping
+NOTICE:  table <span class="org-string">"pgbench_branches"</span> does not exist, skipping
+NOTICE:  table <span class="org-string">"pgbench_history"</span> does not exist, skipping
+NOTICE:  table <span class="org-string">"pgbench_tellers"</span> does not exist, skipping
 creating tables...
-generating data <span style="color: #51afef;">(</span>client-side<span style="color: #51afef;">)</span>...
-<span style="color: #51afef;">done in</span> <span style="color: #da8548; font-weight: bold;">4.06</span> s <span style="color: #51afef;">(</span>drop tables <span style="color: #da8548; font-weight: bold;">0.02</span> s, create tables <span style="color: #da8548; font-weight: bold;">0.60</span> s, client-side generate <span style="color: #da8548; font-weight: bold;">3.44</span> s, primary keys <span style="color: #da8548; font-weight: bold;">0.00</span> s<span style="color: #51afef;">)</span>.
+generating data (client-side)...
+<span class="org-keyword">done in</span> 4.06 s (drop tables 0.02 s, create tables 0.60 s, client-side generate 3.44 s, primary keys 0.00 s).
 
-$ pdsql --host $<span style="color: #dcaeea;">PGHOST</span> --user admin --dbname postgres
-<span style="color: #c678dd;">pdsql</span> <span style="color: #51afef;">(</span>18beta1, server <span style="color: #da8548; font-weight: bold;">16.9</span><span style="color: #51afef;">)</span>
-SSL connection <span style="color: #51afef;">(</span>protocol: TLSv1.3, cipher: TLS_AES_128_GCM_SHA256, compression: off, ALPN: postgresql<span style="color: #51afef;">)</span>
-Type <span style="color: #98be65;">"help"</span> for help.
+$ pdsql --host $<span class="org-variable-name">PGHOST</span> --user admin --dbname postgres
+<span class="org-function-name">pdsql</span> (18beta1, server 16.9)
+SSL connection (protocol: TLSv1.3, cipher: TLS_AES_128_GCM_SHA256, compression: off, ALPN: postgresql)
+Type <span class="org-string">"help"</span> for help.
 
-<span style="color: #dcaeea;">postgres</span>=&gt; select count<span style="color: #51afef;">(</span>*<span style="color: #51afef;">)</span> from pgbench_history;
+<span class="org-variable-name">postgres</span>=&gt; select count(*) from pgbench_history;
  count
 -------
-     <span style="color: #da8548; font-weight: bold;">0</span>
-<span style="color: #51afef;">(</span><span style="color: #da8548; font-weight: bold;">1</span> row<span style="color: #51afef;">)</span>
+     0
+(1 row)
 
-<span style="color: #dcaeea;">postgres</span>=&gt; select count<span style="color: #51afef;">(</span>*<span style="color: #51afef;">)</span> from pgbench_tellers;
+<span class="org-variable-name">postgres</span>=&gt; select count(*) from pgbench_tellers;
  count
 -------
-    <span style="color: #da8548; font-weight: bold;">10</span>
-<span style="color: #51afef;">(</span><span style="color: #da8548; font-weight: bold;">1</span> row<span style="color: #51afef;">)</span>
+    10
+(1 row)
 
-<span style="color: #dcaeea;">postgres</span>=&gt; select * from pgbench_tellers limit <span style="color: #da8548; font-weight: bold;">3</span>;
+<span class="org-variable-name">postgres</span>=&gt; select * from pgbench_tellers limit 3;
  tid | bid | tbalance | filler
 -----+-----+----------+--------
-   <span style="color: #da8548; font-weight: bold;">1</span> |   <span style="color: #da8548; font-weight: bold;">1</span> |        <span style="color: #da8548; font-weight: bold;">0</span> |
-   <span style="color: #da8548; font-weight: bold;">2</span> |   <span style="color: #da8548; font-weight: bold;">1</span> |        <span style="color: #da8548; font-weight: bold;">0</span> |
-   <span style="color: #da8548; font-weight: bold;">3</span> |   <span style="color: #da8548; font-weight: bold;">1</span> |        <span style="color: #da8548; font-weight: bold;">0</span> |
+   1 |   1 |        0 |
+   2 |   1 |        0 |
+   3 |   1 |        0 |
 
-<span style="color: #dcaeea;">postgres</span>=&gt; select count<span style="color: #51afef;">(</span>*<span style="color: #51afef;">)</span> from pgbench_accounts;
+<span class="org-variable-name">postgres</span>=&gt; select count(*) from pgbench_accounts;
  count
 --------
- <span style="color: #da8548; font-weight: bold;">100000</span>
-<span style="color: #51afef;">(</span><span style="color: #da8548; font-weight: bold;">1</span> row<span style="color: #51afef;">)</span>
+ 100000
+(1 row)
 
-<span style="color: #dcaeea;">postgres</span>=&gt; select * from pgbench_accounts limit <span style="color: #da8548; font-weight: bold;">3</span>;
+<span class="org-variable-name">postgres</span>=&gt; select * from pgbench_accounts limit 3;
  aid | bid | abalance |                                        filler
 -----+-----+----------+--------------------------------------------------------------------------------------
-   <span style="color: #da8548; font-weight: bold;">1</span> |   <span style="color: #da8548; font-weight: bold;">1</span> |        <span style="color: #da8548; font-weight: bold;">0</span> |
-   <span style="color: #da8548; font-weight: bold;">2</span> |   <span style="color: #da8548; font-weight: bold;">1</span> |        <span style="color: #da8548; font-weight: bold;">0</span> |
-   <span style="color: #da8548; font-weight: bold;">3</span> |   <span style="color: #da8548; font-weight: bold;">1</span> |        <span style="color: #da8548; font-weight: bold;">0</span> |
+   1 |   1 |        0 |
+   2 |   1 |        0 |
+   3 |   1 |        0 |
 
-<span style="color: #dcaeea;">postgres</span>=&gt; select count<span style="color: #51afef;">(</span>*<span style="color: #51afef;">)</span> from pgbench_branches;
+<span class="org-variable-name">postgres</span>=&gt; select count(*) from pgbench_branches;
  count
 -------
-     <span style="color: #da8548; font-weight: bold;">1</span>
-<span style="color: #51afef;">(</span><span style="color: #da8548; font-weight: bold;">1</span> row<span style="color: #51afef;">)</span>
+     1
+(1 row)
 
-<span style="color: #dcaeea;">postgres</span>=&gt; select * from pgbench_branches limit <span style="color: #da8548; font-weight: bold;">3</span>;
+<span class="org-variable-name">postgres</span>=&gt; select * from pgbench_branches limit 3;
  bid | bbalance | filler
 -----+----------+--------
-   <span style="color: #da8548; font-weight: bold;">1</span> |        <span style="color: #da8548; font-weight: bold;">0</span> |
+   1 |        0 |
 
 </pre>
 </div>
@@ -620,30 +593,30 @@ If you&rsquo;re wondering about the <code>filler</code> column:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-c"><span style="color: #5B6268;">/*</span>
-<span style="color: #5B6268;"> * Note: TPC-B requires at least 100 bytes per row, and the "filler"</span>
-<span style="color: #5B6268;"> * fields in these table declarations were intended to comply with that.</span>
-<span style="color: #5B6268;"> * The pgbench_accounts table complies with that because the "filler"</span>
-<span style="color: #5B6268;"> * column is set to blank-padded empty string. But for all other tables</span>
-<span style="color: #5B6268;"> * the columns default to NULL and so don't actually take any space.  We</span>
-<span style="color: #5B6268;"> * could fix that by giving them non-null default values.  However, that</span>
-<span style="color: #5B6268;"> * would completely break comparability of pgbench results with prior</span>
-<span style="color: #5B6268;"> * versions. Since pgbench has never pretended to be fully TPC-B compliant</span>
-<span style="color: #5B6268;"> * anyway, we stick with the historical behavior.</span>
-<span style="color: #5B6268;"> */</span>
+<pre class="src src-c"><span class="org-comment-delimiter">/*</span><span class="org-comment">
+ * Note: TPC-B requires at least 100 bytes per row, and the "filler"
+ * fields in these table declarations were intended to comply with that.
+ * The pgbench_accounts table complies with that because the "filler"
+ * column is set to blank-padded empty string. But for all other tables
+ * the columns default to NULL and so don't actually take any space.  We
+ * could fix that by giving them non-null default values.  However, that
+ * would completely break comparability of pgbench results with prior
+ * versions. Since pgbench has never pretended to be fully TPC-B compliant
+ * anyway, we stick with the historical behavior.
+</span><span class="org-comment-delimiter"> */</span>
 </pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org97d46c9" class="outline-3">
-<h3 id="org97d46c9">Chapter 4: Replicating results</h3>
-<div class="outline-text-3" id="text-org97d46c9">
+<div id="outline-container-orgd5f795f" class="outline-3">
+<h3 id="orgd5f795f">Chapter 4: Replicating results</h3>
+<div class="outline-text-3" id="text-orgd5f795f">
 <p>
 To recap, here&rsquo;s what Kate ran:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">pgbench -n -p <span style="color: #da8548; font-weight: bold;">60</span> -h <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">DB_HOST</span><span style="color: #98be65;">"</span> -p <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">DB_PORT</span><span style="color: #98be65;">"</span> -U <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">DB_USER</span><span style="color: #98be65;">"</span> -d <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">DB_NAME</span><span style="color: #98be65;">"</span> -c <span style="color: #da8548; font-weight: bold;">1</span> -j <span style="color: #da8548; font-weight: bold;">2</span> -t <span style="color: #98be65;">"</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">NUMBER_OF_TRANSACTIONS</span><span style="color: #98be65;">"</span>
+<pre class="src src-sh">pgbench -n -p 60 -h <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">DB_HOST</span></span><span class="org-string">"</span> -p <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">DB_PORT</span></span><span class="org-string">"</span> -U <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">DB_USER</span></span><span class="org-string">"</span> -d <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">DB_NAME</span></span><span class="org-string">"</span> -c 1 -j 2 -t <span class="org-string">"</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">NUMBER_OF_TRANSACTIONS</span></span><span class="org-string">"</span>
 </pre>
 </div>
 
@@ -654,9 +627,9 @@ Let&rsquo;s look at the CLI help again:
 
 <div class="org-src-container">
 <pre class="src src-sh">Benchmarking options:
-  -c, --client=NUM         number of concurrent database clients <span style="color: #51afef;">(</span>default: <span style="color: #da8548; font-weight: bold;">1</span><span style="color: #51afef;">)</span>
-  -j, --jobs=NUM           number of threads <span style="color: #51afef;">(</span>default: <span style="color: #da8548; font-weight: bold;">1</span><span style="color: #51afef;">)</span>
-  -t, --transactions=NUM   number of transactions each client runs <span style="color: #51afef;">(</span>default: <span style="color: #da8548; font-weight: bold;">10</span><span style="color: #51afef;">)</span>
+  -c, --client=NUM         number of concurrent database clients (default: 1)
+  -j, --jobs=NUM           number of threads (default: 1)
+  -t, --transactions=NUM   number of transactions each client runs (default: 10)
 </pre>
 </div>
 
@@ -680,7 +653,7 @@ so it&rsquo;s not a problem:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-c"><span style="color: #51afef;">if</span> <span style="color: #51afef;">(</span>nthreads &gt; nclients<span style="color: #51afef;">)</span>
+<pre class="src src-c"><span class="org-keyword">if</span> (nthreads &gt; nclients)
     nthreads = nclients;
 </pre>
 </div>
@@ -691,23 +664,23 @@ means the test will take 2,000 seconds, or a little over 30 minutes to complete:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">pgbench --dsql --host=4aabugk53f6nrpbfogoziglici.dsql.us-west-2.on.aws --user=admin --dbname=postgres -c <span style="color: #da8548; font-weight: bold;">1</span> -t <span style="color: #da8548; font-weight: bold;">100000</span>
+<pre class="src src-sh">pgbench --dsql --host=4aabugk53f6nrpbfogoziglici.dsql.us-west-2.on.aws --user=admin --dbname=postgres -c 1 -t 100000
 </pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org07ccf52" class="outline-3">
-<h3 id="org07ccf52">Chapter 5: What&rsquo;s TPC-B (sort-of) anyways?</h3>
-<div class="outline-text-3" id="text-org07ccf52">
+<div id="outline-container-orgd394637" class="outline-3">
+<h3 id="orgd394637">Chapter 5: What&rsquo;s TPC-B (sort-of) anyways?</h3>
+<div class="outline-text-3" id="text-orgd394637">
 <p>
 While that runs, let&rsquo;s dig into that script in more detail. Each transaction is
 going to randomly pick a row from each of the three base tables:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-c">    <span style="color: #98be65;">"\\set aid random(1, "</span> CppAsString2<span style="color: #51afef;">(</span>naccounts<span style="color: #51afef;">)</span> <span style="color: #98be65;">" * :scale)\n"</span>
-    <span style="color: #98be65;">"\\set bid random(1, "</span> CppAsString2<span style="color: #51afef;">(</span>nbranches<span style="color: #51afef;">)</span> <span style="color: #98be65;">" * :scale)\n"</span>
-    <span style="color: #98be65;">"\\set tid random(1, "</span> CppAsString2<span style="color: #51afef;">(</span>ntellers<span style="color: #51afef;">)</span> <span style="color: #98be65;">" * :scale)\n"</span>
+<pre class="src src-c">    <span class="org-string">"\\set aid random(1, "</span> CppAsString2(naccounts) <span class="org-string">" * :scale)\n"</span>
+    <span class="org-string">"\\set bid random(1, "</span> CppAsString2(nbranches) <span class="org-string">" * :scale)\n"</span>
+    <span class="org-string">"\\set tid random(1, "</span> CppAsString2(ntellers) <span class="org-string">" * :scale)\n"</span>
 </pre>
 </div>
 
@@ -722,7 +695,7 @@ completely irrelevant to performance:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-c">    <span style="color: #98be65;">"\\set delta random(-5000, 5000)\n"</span>
+<pre class="src src-c">    <span class="org-string">"\\set delta random(-5000, 5000)\n"</span>
 </pre>
 </div>
 
@@ -732,9 +705,9 @@ balance by the delta, then read back the balance:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #5B6268;">-- </span><span style="color: #5B6268;">accounts</span>
-<span style="color: #51afef;">UPDATE</span> pgbench_accounts <span style="color: #51afef;">SET</span> abalance = abalance + :delta <span style="color: #51afef;">WHERE</span> aid = :aid;
-<span style="color: #51afef;">SELECT</span> abalance <span style="color: #51afef;">FROM</span> pgbench_accounts <span style="color: #51afef;">WHERE</span> aid = :aid;
+<pre class="src src-sql"><span class="org-comment-delimiter">-- </span><span class="org-comment">accounts
+</span><span class="org-keyword">UPDATE</span> pgbench_accounts <span class="org-keyword">SET</span> abalance = abalance + :delta <span class="org-keyword">WHERE</span> aid = :aid;
+<span class="org-keyword">SELECT</span> abalance <span class="org-keyword">FROM</span> pgbench_accounts <span class="org-keyword">WHERE</span> aid = :aid;
 </pre>
 </div>
 
@@ -743,8 +716,8 @@ Then, we do the same thing for the chosen teller:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #5B6268;">-- </span><span style="color: #5B6268;">tellers</span>
-<span style="color: #51afef;">UPDATE</span> pgbench_tellers <span style="color: #51afef;">SET</span> tbalance = tbalance + :delta <span style="color: #51afef;">WHERE</span> tid = :tid;
+<pre class="src src-sql"><span class="org-comment-delimiter">-- </span><span class="org-comment">tellers
+</span><span class="org-keyword">UPDATE</span> pgbench_tellers <span class="org-keyword">SET</span> tbalance = tbalance + :delta <span class="org-keyword">WHERE</span> tid = :tid;
 </pre>
 </div>
 
@@ -753,8 +726,8 @@ And for the chosen branch. Remember, there&rsquo;s only one of these:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #5B6268;">-- </span><span style="color: #5B6268;">branches</span>
-<span style="color: #51afef;">UPDATE</span> pgbench_branches <span style="color: #51afef;">SET</span> bbalance = bbalance + :delta <span style="color: #51afef;">WHERE</span> bid = :bid;
+<pre class="src src-sql"><span class="org-comment-delimiter">-- </span><span class="org-comment">branches
+</span><span class="org-keyword">UPDATE</span> pgbench_branches <span class="org-keyword">SET</span> bbalance = bbalance + :delta <span class="org-keyword">WHERE</span> bid = :bid;
 </pre>
 </div>
 
@@ -763,8 +736,8 @@ The final step is to insert an audit record into the history table:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">INSERT</span> <span style="color: #51afef;">INTO</span> pgbench_history (tid, bid, aid, delta, mtime)
-     <span style="color: #51afef;">VALUES</span> (:tid, :bid, :aid, :delta, <span style="color: #c678dd;">CURRENT_TIMESTAMP</span>);
+<pre class="src src-sql"><span class="org-keyword">INSERT</span> <span class="org-keyword">INTO</span> pgbench_history (tid, bid, aid, delta, mtime)
+     <span class="org-keyword">VALUES</span> (:tid, :bid, :aid, :delta, <span class="org-builtin">CURRENT_TIMESTAMP</span>);
 </pre>
 </div>
 
@@ -774,7 +747,7 @@ we have an architecture that looks like this:
 </p>
 
 
-<figure id="orgfb67caf">
+<figure id="org40532a3">
 <img src="images/circle0.png" alt="circle0.png">
 
 </figure>
@@ -792,15 +765,15 @@ use pipelining). We need to pick some latency numbers.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span style="color: #dcaeea;">postgres</span>=&gt; \timing
+<pre class="src src-sh"><span class="org-variable-name">postgres</span>=&gt; \timing
 Timing is on.
-<span style="color: #dcaeea;">postgres</span>=&gt; select <span style="color: #da8548; font-weight: bold;">1</span>;
+<span class="org-variable-name">postgres</span>=&gt; select 1;
  ?column?
 ----------
-        <span style="color: #da8548; font-weight: bold;">1</span>
-<span style="color: #51afef;">(</span><span style="color: #da8548; font-weight: bold;">1</span> row<span style="color: #51afef;">)</span>
+        1
+(1 row)
 
-Time: <span style="color: #da8548; font-weight: bold;">1.980</span> ms
+Time: 1.980 ms
 </pre>
 </div>
 
@@ -812,7 +785,7 @@ My client is about 2ms away from DSQL (check your own setup).
 Let&rsquo;s pretend we have about 500μs between QP and storage.
 </p>
 
-<aside id="orgcb19f2d">
+<aside id="org3b9c9b8">
 <p>
 DSQL automatically routes traffic to nearby storage replicas to lower query
 latency. Latency may vary by AWS region, and you should not rely on the numbers
@@ -924,7 +897,7 @@ And finally, we commit. Let&rsquo;s use ~5ms for that. That brings us to about 1
 total.
 </p>
 
-<aside id="org92e0d45">
+<aside id="orga57acad">
 <p>
 Commits need to be made durable in multiple Availability Zones. The latency for
 this operation will vary by AWS region.
@@ -980,12 +953,12 @@ workload was designed is inherently anti-scale, and so things just run slowly.
 </p>
 </div>
 </div>
-<div id="outline-container-org993c0be" class="outline-3">
-<h3 id="org993c0be">Chapter 6: Results are in!</h3>
-<div class="outline-text-3" id="text-org993c0be">
+<div id="outline-container-org5bd634c" class="outline-3">
+<h3 id="org5bd634c">Chapter 6: Results are in!</h3>
+<div class="outline-text-3" id="text-org5bd634c">
 <div class="org-src-container">
-<pre class="src src-sh">latency <span style="color: #dcaeea;">average</span> = <span style="color: #da8548; font-weight: bold;">17.242</span> ms
-<span style="color: #dcaeea;">tps</span> = <span style="color: #da8548; font-weight: bold;">57.998366</span> <span style="color: #51afef;">(</span>without initial connection time<span style="color: #51afef;">)</span>
+<pre class="src src-sh">latency <span class="org-variable-name">average</span> = 17.242 ms
+<span class="org-variable-name">tps</span> = 57.998366 (without initial connection time)
 </pre>
 </div>
 
@@ -1018,20 +991,20 @@ faster.
 </p>
 </div>
 </div>
-<div id="outline-container-orgd7b15d4" class="outline-3">
-<h3 id="orgd7b15d4">Chapter 7: Let&rsquo;s make everything worse</h3>
-<div class="outline-text-3" id="text-orgd7b15d4">
+<div id="outline-container-orgf74dc06" class="outline-3">
+<h3 id="orgf74dc06">Chapter 7: Let&rsquo;s make everything worse</h3>
+<div class="outline-text-3" id="text-orgf74dc06">
 <p>
 Let&rsquo;s add more clients. We know it&rsquo;s going to make everything worse - Kate
 already warned us. But why not? Here&rsquo;s 100 clients for 1 minute:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">$ pgbench .. --client <span style="color: #da8548; font-weight: bold;">100</span> --jobs <span style="color: #da8548; font-weight: bold;">100</span> --time <span style="color: #da8548; font-weight: bold;">60</span>
-number of failed transactions: <span style="color: #da8548; font-weight: bold;">66467</span> <span style="color: #51afef;">(</span>98.965%<span style="color: #51afef;">)</span>
-latency <span style="color: #dcaeea;">average</span> = <span style="color: #da8548; font-weight: bold;">88.614</span> ms <span style="color: #51afef;">(</span>including failures<span style="color: #51afef;">)</span>
-initial connection <span style="color: #dcaeea;">time</span> = <span style="color: #da8548; font-weight: bold;">535.353</span> ms
-<span style="color: #dcaeea;">tps</span> = <span style="color: #da8548; font-weight: bold;">11.677752</span> <span style="color: #51afef;">(</span>without initial connection time<span style="color: #51afef;">)</span>
+<pre class="src src-sh">$ pgbench .. --client 100 --jobs 100 --time 60
+number of failed transactions: 66467 (98.965%)
+latency <span class="org-variable-name">average</span> = 88.614 ms (including failures)
+initial connection <span class="org-variable-name">time</span> = 535.353 ms
+<span class="org-variable-name">tps</span> = 11.677752 (without initial connection time)
 </pre>
 </div>
 
@@ -1054,14 +1027,14 @@ conflicts if two transactions pick the same branch, teller or account.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">$ pgbench .. --initialize --scale <span style="color: #da8548; font-weight: bold;">100</span>
+<pre class="src src-sh">$ pgbench .. --initialize --scale 100
 
-duration: <span style="color: #da8548; font-weight: bold;">60</span> s
-number of transactions actually processed: <span style="color: #da8548; font-weight: bold;">44283</span>
-number of failed transactions: <span style="color: #da8548; font-weight: bold;">44665</span> <span style="color: #51afef;">(</span>50.215%<span style="color: #51afef;">)</span>
-latency <span style="color: #dcaeea;">average</span> = <span style="color: #da8548; font-weight: bold;">67.088</span> ms <span style="color: #51afef;">(</span>including failures<span style="color: #51afef;">)</span>
-initial connection <span style="color: #dcaeea;">time</span> = <span style="color: #da8548; font-weight: bold;">366.432</span> ms
-<span style="color: #dcaeea;">tps</span> = <span style="color: #da8548; font-weight: bold;">742.085722</span> <span style="color: #51afef;">(</span>without initial connection time<span style="color: #51afef;">)</span>
+duration: 60 s
+number of transactions actually processed: 44283
+number of failed transactions: 44665 (50.215%)
+latency <span class="org-variable-name">average</span> = 67.088 ms (including failures)
+initial connection <span class="org-variable-name">time</span> = 366.432 ms
+<span class="org-variable-name">tps</span> = 742.085722 (without initial connection time)
 </pre>
 </div>
 
@@ -1073,9 +1046,9 @@ load; the workload just sucks.
 </p>
 </div>
 </div>
-<div id="outline-container-orgcac3592" class="outline-3">
-<h3 id="orgcac3592">Chapter 8: Let&rsquo;s make it scale</h3>
-<div class="outline-text-3" id="text-orgcac3592">
+<div id="outline-container-org80c2a0c" class="outline-3">
+<h3 id="org80c2a0c">Chapter 8: Let&rsquo;s make it scale</h3>
+<div class="outline-text-3" id="text-org80c2a0c">
 <p>
 What does an ideal workload actually look like? How would we fix this schema to
 scale well on DSQL? As I described in avoiding hot keys, we need to kill the
@@ -1089,15 +1062,15 @@ builtin. We can make our own:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">\<span style="color: #51afef;">set</span> aid random(<span style="color: #da8548; font-weight: bold;">1</span>, <span style="color: #da8548; font-weight: bold;">10000000</span>)
-\<span style="color: #51afef;">set</span> bid random(<span style="color: #da8548; font-weight: bold;">1</span>, <span style="color: #da8548; font-weight: bold;">1000</span>)
-\<span style="color: #51afef;">set</span> tid random(<span style="color: #da8548; font-weight: bold;">1</span>, <span style="color: #da8548; font-weight: bold;">100</span>)
-\<span style="color: #51afef;">set</span> delta random(-<span style="color: #da8548; font-weight: bold;">5000</span>, <span style="color: #da8548; font-weight: bold;">5000</span>)
-<span style="color: #51afef;">BEGIN</span>;
-<span style="color: #51afef;">UPDATE</span> pgbench_accounts <span style="color: #51afef;">SET</span> abalance = abalance + :delta <span style="color: #51afef;">WHERE</span> aid = :aid;
-<span style="color: #51afef;">SELECT</span> abalance <span style="color: #51afef;">FROM</span> pgbench_accounts <span style="color: #51afef;">WHERE</span> aid = :aid;
-<span style="color: #51afef;">INSERT</span> <span style="color: #51afef;">INTO</span> pgbench_history (tid, bid, aid, delta, mtime) <span style="color: #51afef;">VALUES</span> (:tid, :bid, :aid, :delta, <span style="color: #c678dd;">CURRENT_TIMESTAMP</span>);
-<span style="color: #51afef;">END</span>;
+<pre class="src src-sql">\<span class="org-keyword">set</span> aid random(1, 10000000)
+\<span class="org-keyword">set</span> bid random(1, 1000)
+\<span class="org-keyword">set</span> tid random(1, 100)
+\<span class="org-keyword">set</span> delta random(-5000, 5000)
+<span class="org-keyword">BEGIN</span>;
+<span class="org-keyword">UPDATE</span> pgbench_accounts <span class="org-keyword">SET</span> abalance = abalance + :delta <span class="org-keyword">WHERE</span> aid = :aid;
+<span class="org-keyword">SELECT</span> abalance <span class="org-keyword">FROM</span> pgbench_accounts <span class="org-keyword">WHERE</span> aid = :aid;
+<span class="org-keyword">INSERT</span> <span class="org-keyword">INTO</span> pgbench_history (tid, bid, aid, delta, mtime) <span class="org-keyword">VALUES</span> (:tid, :bid, :aid, :delta, <span class="org-builtin">CURRENT_TIMESTAMP</span>);
+<span class="org-keyword">END</span>;
 </pre>
 </div>
 
@@ -1106,28 +1079,28 @@ Then run it:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">$ pgbench .. -c <span style="color: #da8548; font-weight: bold;">100</span> -j <span style="color: #da8548; font-weight: bold;">100</span> --time <span style="color: #da8548; font-weight: bold;">60</span> --file tpcb-no-aggregates.script --verbose-errors
-<span style="color: #c678dd;">pgbench</span> <span style="color: #51afef;">(</span>18beta1, server <span style="color: #da8548; font-weight: bold;">16.9</span><span style="color: #51afef;">)</span>
-pgbench: client <span style="color: #da8548; font-weight: bold;">94</span> got an error<span style="color: #51afef;"> in</span> command <span style="color: #da8548; font-weight: bold;">8</span> <span style="color: #51afef;">(</span>SQL<span style="color: #51afef;">)</span> of script <span style="color: #da8548; font-weight: bold;">0</span>; ERROR:  change conflicts with another transaction, please retry: <span style="color: #51afef;">(</span>OC000<span style="color: #51afef;">)</span>
-pgbench: client <span style="color: #da8548; font-weight: bold;">94</span> ends the failed transaction <span style="color: #51afef;">(</span>try 1/1<span style="color: #51afef;">)</span>
-pgbench: client <span style="color: #da8548; font-weight: bold;">47</span> got an error<span style="color: #51afef;"> in</span> command <span style="color: #da8548; font-weight: bold;">8</span> <span style="color: #51afef;">(</span>SQL<span style="color: #51afef;">)</span> of script <span style="color: #da8548; font-weight: bold;">0</span>; ERROR:  change conflicts with another transaction, please retry: <span style="color: #51afef;">(</span>OC000<span style="color: #51afef;">)</span>
-pgbench: client <span style="color: #da8548; font-weight: bold;">47</span> ends the failed transaction <span style="color: #51afef;">(</span>try 1/1<span style="color: #51afef;">)</span>
-pgbench: client <span style="color: #da8548; font-weight: bold;">23</span> got an error<span style="color: #51afef;"> in</span> command <span style="color: #da8548; font-weight: bold;">8</span> <span style="color: #51afef;">(</span>SQL<span style="color: #51afef;">)</span> of script <span style="color: #da8548; font-weight: bold;">0</span>; ERROR:  change conflicts with another transaction, please retry: <span style="color: #51afef;">(</span>OC000<span style="color: #51afef;">)</span>
-pgbench: client <span style="color: #da8548; font-weight: bold;">23</span> ends the failed transaction <span style="color: #51afef;">(</span>try 1/1<span style="color: #51afef;">)</span>
-pgbench: client <span style="color: #da8548; font-weight: bold;">37</span> got an error<span style="color: #51afef;"> in</span> command <span style="color: #da8548; font-weight: bold;">8</span> <span style="color: #51afef;">(</span>SQL<span style="color: #51afef;">)</span> of script <span style="color: #da8548; font-weight: bold;">0</span>; ERROR:  change conflicts with another transaction, please retry: <span style="color: #51afef;">(</span>OC000<span style="color: #51afef;">)</span>
-pgbench: client <span style="color: #da8548; font-weight: bold;">37</span> ends the failed transaction <span style="color: #51afef;">(</span>try 1/1<span style="color: #51afef;">)</span>
+<pre class="src src-sh">$ pgbench .. -c 100 -j 100 --time 60 --file tpcb-no-aggregates.script --verbose-errors
+<span class="org-function-name">pgbench</span> (18beta1, server 16.9)
+pgbench: client 94 got an error<span class="org-keyword"> in</span> command 8 (SQL) of script 0; ERROR:  change conflicts with another transaction, please retry: (OC000)
+pgbench: client 94 ends the failed transaction (try 1/1)
+pgbench: client 47 got an error<span class="org-keyword"> in</span> command 8 (SQL) of script 0; ERROR:  change conflicts with another transaction, please retry: (OC000)
+pgbench: client 47 ends the failed transaction (try 1/1)
+pgbench: client 23 got an error<span class="org-keyword"> in</span> command 8 (SQL) of script 0; ERROR:  change conflicts with another transaction, please retry: (OC000)
+pgbench: client 23 ends the failed transaction (try 1/1)
+pgbench: client 37 got an error<span class="org-keyword"> in</span> command 8 (SQL) of script 0; ERROR:  change conflicts with another transaction, please retry: (OC000)
+pgbench: client 37 ends the failed transaction (try 1/1)
 transaction type: tpcb-no-aggregates.script
-scaling factor: <span style="color: #da8548; font-weight: bold;">1</span>
+scaling factor: 1
 query mode: simple
-number of clients: <span style="color: #da8548; font-weight: bold;">100</span>
-number of threads: <span style="color: #da8548; font-weight: bold;">100</span>
-maximum number of tries: <span style="color: #da8548; font-weight: bold;">1</span>
-duration: <span style="color: #da8548; font-weight: bold;">60</span> s
-number of transactions actually processed: <span style="color: #da8548; font-weight: bold;">392214</span>
-number of failed transactions: <span style="color: #da8548; font-weight: bold;">4</span> <span style="color: #51afef;">(</span>0.001%<span style="color: #51afef;">)</span>
-latency <span style="color: #dcaeea;">average</span> = <span style="color: #da8548; font-weight: bold;">15.235</span> ms <span style="color: #51afef;">(</span>including failures<span style="color: #51afef;">)</span>
-initial connection <span style="color: #dcaeea;">time</span> = <span style="color: #da8548; font-weight: bold;">263.912</span> ms
-<span style="color: #dcaeea;">tps</span> = <span style="color: #da8548; font-weight: bold;">6563.771204</span> <span style="color: #51afef;">(</span>without initial connection time<span style="color: #51afef;">)</span>
+number of clients: 100
+number of threads: 100
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 392214
+number of failed transactions: 4 (0.001%)
+latency <span class="org-variable-name">average</span> = 15.235 ms (including failures)
+initial connection <span class="org-variable-name">time</span> = 263.912 ms
+<span class="org-variable-name">tps</span> = 6563.771204 (without initial connection time)
 </pre>
 </div>
 
@@ -1136,7 +1109,7 @@ Huzzah! DSQL is going brrrrr now. <b>6563 TPS</b>, and the 4 failures were simpl
 to the RNG picking the same account id.
 </p>
 
-<aside id="org433c273">
+<aside id="org94e0033">
 <p>
 This variation of TPC-B is actually built into <code>pgbench</code> under the name
 &ldquo;simple-update&rdquo;. You can run it like this: <code>pgbench .. --builtin simple-update</code>.
@@ -1149,8 +1122,8 @@ those back in:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">SELECT</span> * <span style="color: #51afef;">FROM</span> pgbench_tellers <span style="color: #51afef;">WHERE</span> tid = :tid;
-<span style="color: #51afef;">SELECT</span> * <span style="color: #51afef;">FROM</span> pgbench_branches <span style="color: #51afef;">WHERE</span> bid = :bid;
+<pre class="src src-sql"><span class="org-keyword">SELECT</span> * <span class="org-keyword">FROM</span> pgbench_tellers <span class="org-keyword">WHERE</span> tid = :tid;
+<span class="org-keyword">SELECT</span> * <span class="org-keyword">FROM</span> pgbench_branches <span class="org-keyword">WHERE</span> bid = :bid;
 </pre>
 </div>
 
@@ -1159,8 +1132,8 @@ Running again, we get:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">latency <span style="color: #dcaeea;">average</span> = <span style="color: #da8548; font-weight: bold;">18.027</span> ms <span style="color: #51afef;">(</span>including failures<span style="color: #51afef;">)</span>
-<span style="color: #dcaeea;">tps</span> = <span style="color: #da8548; font-weight: bold;">5547.106039</span> <span style="color: #51afef;">(</span>without initial connection time<span style="color: #51afef;">)</span>
+<pre class="src src-sh">latency <span class="org-variable-name">average</span> = 18.027 ms (including failures)
+<span class="org-variable-name">tps</span> = 5547.106039 (without initial connection time)
 </pre>
 </div>
 
@@ -1178,14 +1151,14 @@ Let&rsquo;s turn it up some more:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">$ pgbench .. --client <span style="color: #da8548; font-weight: bold;">1000</span>
+<pre class="src src-sh">$ pgbench .. --client 1000
 
-duration: <span style="color: #da8548; font-weight: bold;">60</span> s
-number of transactions actually processed: <span style="color: #da8548; font-weight: bold;">682083</span>
-number of failed transactions: <span style="color: #da8548; font-weight: bold;">68</span> <span style="color: #51afef;">(</span>0.010%<span style="color: #51afef;">)</span>
-latency <span style="color: #dcaeea;">average</span> = <span style="color: #da8548; font-weight: bold;">86.087</span> ms <span style="color: #51afef;">(</span>including failures<span style="color: #51afef;">)</span>
-initial connection <span style="color: #dcaeea;">time</span> = <span style="color: #da8548; font-weight: bold;">1361.015</span> ms
-<span style="color: #dcaeea;">tps</span> = <span style="color: #da8548; font-weight: bold;">11614.965584</span> <span style="color: #51afef;">(</span>without initial connection time<span style="color: #51afef;">)</span>
+duration: 60 s
+number of transactions actually processed: 682083
+number of failed transactions: 68 (0.010%)
+latency <span class="org-variable-name">average</span> = 86.087 ms (including failures)
+initial connection <span class="org-variable-name">time</span> = 1361.015 ms
+<span class="org-variable-name">tps</span> = 11614.965584 (without initial connection time)
 </pre>
 </div>
 
@@ -1198,9 +1171,9 @@ intervention required.
 </p>
 </div>
 </div>
-<div id="outline-container-orgfb0375f" class="outline-3">
-<h3 id="orgfb0375f">Takeaways</h3>
-<div class="outline-text-3" id="text-orgfb0375f">
+<div id="outline-container-orgf0511de" class="outline-3">
+<h3 id="orgf0511de">Takeaways</h3>
+<div class="outline-text-3" id="text-orgf0511de">
 <p>
 In this article we&rsquo;ve looked at how the TPC-B workload as implemented by
 <code>pgbench</code> behaves on DSQL. We&rsquo;ve covered compatibility issues in DDL, and

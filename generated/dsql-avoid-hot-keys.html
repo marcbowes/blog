@@ -1,47 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2025-06-10 Tue 15:26 -->
+<!-- 2026-05-22 Fri 13:46 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL Best Practices: Avoid Hot keys</title>
 <meta name="author" content="Marc Bowes" />
 <meta name="generator" content="Org Mode" />
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/htmlize.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/bigblow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/hideshow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/responsive.css"/>
-<script type="text/javascript" src="assets/bigblow/js/jquery-1.11.0.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery-ui-1.10.2.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.localscroll-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.scrollto-1.4.3.1-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.zclip.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/bigblow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/hideshow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.stickytableheaders.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/custom-overrides.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed">
-<script>
-// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&amp;dn=gpl-3.0.txt GPL-v3-or-Later
-     function CodeHighlightOn(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.add("code-highlighted");
-         target.classList.add("code-highlighted");
-       }
-     }
-     function CodeHighlightOff(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.remove("code-highlighted");
-         target.classList.remove("code-highlighted");
-       }
-     }
-// @license-end
-</script>
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
 <script>
   window.MathJax = {
     tex: {
@@ -76,10 +46,13 @@
 </script>
 </head>
 <body>
-<div id="content" class="h-full antialiased light">
-<div id="outline-container-orgd5e0014" class="outline-2">
-<h2 id="orgd5e0014">Aurora DSQL Best Practices: Avoid hot keys</h2>
-<div class="outline-text-2" id="text-orgd5e0014">
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-orga40c406" class="outline-2">
+<h2 id="orga40c406">Aurora DSQL Best Practices: Avoid hot keys</h2>
+<div class="outline-text-2" id="text-orga40c406">
 <p>
 In the <a href="dsql-circle-of-life.html">Circle of Life</a>, I describe the <i>flow</i> of data in Aurora DSQL. Data flows
 from the Query Processor (QP), through the journal, and into storage. Once in
@@ -87,7 +60,7 @@ storage, it can be queried by future transactions.
 </p>
 
 
-<figure id="org052e248">
+<figure id="org59ff9ea">
 <img src="images/circle1.png" alt="circle1.png">
 
 </figure>
@@ -112,21 +85,21 @@ Furthermore, in DSQL you (mostly) don&rsquo;t have to worry about scaling for re
 (even in read-write transactions). Let&rsquo;s jump in!
 </p>
 </div>
-<div id="outline-container-org00b311d" class="outline-3">
-<h3 id="org00b311d">Updating rows in DSQL</h3>
-<div class="outline-text-3" id="text-org00b311d">
+<div id="outline-container-orge621d6a" class="outline-3">
+<h3 id="orge621d6a">Updating rows in DSQL</h3>
+<div class="outline-text-3" id="text-orge621d6a">
 <p>
 Let&rsquo;s say we have a simple blog hosted on DSQL:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">create</span> <span style="color: #51afef;">table</span> <span style="color: #c678dd;">posts</span> (
-    id uuid <span style="color: #51afef;">primary</span> <span style="color: #51afef;">key</span> <span style="color: #51afef;">default</span> gen_random_uuid(),
-    title <span style="color: #ECBE7B;">varchar</span>,
-    visits <span style="color: #ECBE7B;">int</span>
+<pre class="src src-sql"><span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">posts</span> (
+    id uuid <span class="org-keyword">primary</span> <span class="org-keyword">key</span> <span class="org-keyword">default</span> gen_random_uuid(),
+    title <span class="org-type">varchar</span>,
+    visits <span class="org-type">int</span>
 );
 
-<span style="color: #51afef;">insert</span> <span style="color: #51afef;">into</span> posts <span style="color: #51afef;">values</span> (<span style="color: #98be65;">'my favorite restaurants'</span>, <span style="color: #da8548; font-weight: bold;">0</span>);
+<span class="org-keyword">insert</span> <span class="org-keyword">into</span> posts <span class="org-keyword">values</span> (<span class="org-string">'my favorite restaurants'</span>, 0);
 </pre>
 </div>
 
@@ -135,7 +108,7 @@ Every time a visitor comes along, we bump the number of visits:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">update</span> posts <span style="color: #51afef;">set</span> visits = visits + <span style="color: #da8548; font-weight: bold;">1</span> <span style="color: #51afef;">where</span> id = ?;
+<pre class="src src-sql"><span class="org-keyword">update</span> posts <span class="org-keyword">set</span> visits = visits + 1 <span class="org-keyword">where</span> id = ?;
 </pre>
 </div>
 
@@ -145,7 +118,7 @@ needs to read the <i>latest</i> row from storage:
 </p>
 
 
-<figure id="org450ca18">
+<figure id="org454f868">
 <img src="images/hotkeys-read-counter.png" alt="hotkeys-read-counter.png">
 
 </figure>
@@ -155,8 +128,8 @@ If no rows were returned, we&rsquo;re done. The query would return a row count o
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">=&gt; <span style="color: #51afef;">update</span> posts <span style="color: #51afef;">set</span> visits = visits + <span style="color: #da8548; font-weight: bold;">1</span> <span style="color: #51afef;">where</span> id = ?;
-<span style="color: #51afef;">UPDATE</span> <span style="color: #da8548; font-weight: bold;">0</span>
+<pre class="src src-sql">=&gt; <span class="org-keyword">update</span> posts <span class="org-keyword">set</span> visits = visits + 1 <span class="org-keyword">where</span> id = ?;
+<span class="org-keyword">UPDATE</span> 0
 </pre>
 </div>
 
@@ -168,9 +141,9 @@ illustrate, because most of you don&rsquo;t speak Postgres&rsquo;s binary format
 
 <div class="org-src-container">
 <pre class="src src-json">{
-    <span style="color: #51afef;">"id"</span>: <span style="color: #98be65;">"edd54beb-3a86-4849-ab29-051ccba004c1"</span>,
-    <span style="color: #51afef;">"title"</span>: <span style="color: #98be65;">"my favorite restaurants"</span>,
-    <span style="color: #51afef;">"visits"</span>: <span style="color: #da8548; font-weight: bold;">0</span>
+    <span class="org-keyword">"id"</span>: <span class="org-string">"edd54beb-3a86-4849-ab29-051ccba004c1"</span>,
+    <span class="org-keyword">"title"</span>: <span class="org-string">"my favorite restaurants"</span>,
+    <span class="org-keyword">"visits"</span>: <span class="org-constant">0</span>
 }
 </pre>
 </div>
@@ -181,9 +154,9 @@ Next, the QP is going to update the row to the new value:
 
 <div class="org-src-container">
 <pre class="src src-json">{
-    <span style="color: #51afef;">"id"</span>: <span style="color: #98be65;">"edd54beb-3a86-4849-ab29-051ccba004c1"</span>,
-    <span style="color: #51afef;">"title"</span>: <span style="color: #98be65;">"my favorite restaurants"</span>,
-    <span style="color: #51afef;">"visits"</span>: <span style="color: #da8548; font-weight: bold;">1</span>
+    <span class="org-keyword">"id"</span>: <span class="org-string">"edd54beb-3a86-4849-ab29-051ccba004c1"</span>,
+    <span class="org-keyword">"title"</span>: <span class="org-string">"my favorite restaurants"</span>,
+    <span class="org-keyword">"visits"</span>: <span class="org-constant">1</span>
 }
 </pre>
 </div>
@@ -193,7 +166,7 @@ And finally, we&rsquo;re going to commit:
 </p>
 
 
-<figure id="orgc63ae65">
+<figure id="orge89a771">
 <img src="images/hotkeys-write-counter.png" alt="hotkeys-write-counter.png">
 
 </figure>
@@ -204,7 +177,7 @@ journal and apply the update:
 </p>
 
 
-<figure id="orgba41cb3">
+<figure id="org2f3dfe1">
 <img src="images/hotkeys-apply-counter.png" alt="hotkeys-apply-counter.png">
 
 </figure>
@@ -215,7 +188,7 @@ everybody wants to know what restaurants I like..
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">update</span> posts <span style="color: #51afef;">set</span> visits = visits + <span style="color: #da8548; font-weight: bold;">1</span> <span style="color: #51afef;">where</span> id = ?;
+<pre class="src src-sql"><span class="org-keyword">update</span> posts <span class="org-keyword">set</span> visits = visits + 1 <span class="org-keyword">where</span> id = ?;
 </pre>
 </div>
 
@@ -229,9 +202,9 @@ around, so that there is no need to wait.
 </p>
 </div>
 </div>
-<div id="outline-container-org17869f5" class="outline-3">
-<h3 id="org17869f5">Throughput and latency</h3>
-<div class="outline-text-3" id="text-org17869f5">
+<div id="outline-container-org98c444f" class="outline-3">
+<h3 id="org98c444f">Throughput and latency</h3>
+<div class="outline-text-3" id="text-org98c444f">
 <p>
 Let&rsquo;s pretend that the latency between the QP calling <i>commit</i> and storage
 receiving the update is <i>hypothetically</i> 1 second (this number has been chosen
@@ -239,7 +212,7 @@ for easy math). How many times can I update this counter per second? Little&rsqu
 Law!
 </p>
 
-<aside id="org1d8ed00">
+<aside id="org7300eed">
 <p>
 In a system where arrivals wait in a queue to be processed, Little&rsquo;s Law relates
 the average number of items in the system (L), the average arrival rate of items
@@ -304,7 +277,7 @@ example, if we add another post:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">insert</span> <span style="color: #51afef;">into</span> posts <span style="color: #51afef;">values</span> (<span style="color: #98be65;">'why peaches are the best fruit'</span>, <span style="color: #da8548; font-weight: bold;">0</span>);
+<pre class="src src-sql"><span class="org-keyword">insert</span> <span class="org-keyword">into</span> posts <span class="org-keyword">values</span> (<span class="org-string">'why peaches are the best fruit'</span>, 0);
 </pre>
 </div>
 
@@ -322,9 +295,9 @@ approached the speed limit of how frequently any single row can be updated.
 </p>
 </div>
 </div>
-<div id="outline-container-org2c8bb07" class="outline-3">
-<h3 id="org2c8bb07">Hot for read</h3>
-<div class="outline-text-3" id="text-org2c8bb07">
+<div id="outline-container-org0d9d299" class="outline-3">
+<h3 id="org0d9d299">Hot for read</h3>
+<div class="outline-text-3" id="text-org0d9d299">
 <p>
 Let&rsquo;s pretend we eliminated our visit counter. What happens if our restaurant
 article starts to get popular? Each visitor needs to read the post row. At this
@@ -334,7 +307,7 @@ this read heat and add more storage replicas:
 </p>
 
 
-<figure id="orgaac7e8e">
+<figure id="org28627d8">
 <img src="images/circle4.png" alt="circle4.png">
 
 </figure>
@@ -347,9 +320,9 @@ article, I&rsquo;ll dig into how DSQL scales in more detail.
 </p>
 </div>
 </div>
-<div id="outline-container-org6d27014" class="outline-3">
-<h3 id="org6d27014">Conflicts</h3>
-<div class="outline-text-3" id="text-org6d27014">
+<div id="outline-container-org450d147" class="outline-3">
+<h3 id="org450d147">Conflicts</h3>
+<div class="outline-text-3" id="text-org450d147">
 <p>
 As it turns out, our example blog is hosted on Lambda. DSQL works <i>really</i> well
 with Lambda, because connections to DSQL are fast and cheap. But that&rsquo;s a story
@@ -369,7 +342,7 @@ needs to read the current row to know what the new counter should be:
 </p>
 
 
-<figure id="org42169c3">
+<figure id="org098ab2b">
 <img src="images/hotkeys-read-counter-concurrently.png" alt="hotkeys-read-counter-concurrently.png">
 
 </figure>
@@ -388,7 +361,7 @@ commits, while Bobby&rsquo;s transaction needs to retry.
 </p>
 
 
-<figure id="org911bba2">
+<figure id="org1dade55">
 <img src="images/hotkeys-write-counter-concurrently.png" alt="hotkeys-write-counter-concurrently.png">
 
 </figure>
@@ -408,9 +381,9 @@ modifications per second than Little&rsquo;s Law allows.
 </p>
 </div>
 </div>
-<div id="outline-container-org5006a7a" class="outline-3">
-<h3 id="org5006a7a">Hot keys in the wild</h3>
-<div class="outline-text-3" id="text-org5006a7a">
+<div id="outline-container-org6840929" class="outline-3">
+<h3 id="org6840929">Hot keys in the wild</h3>
+<div class="outline-text-3" id="text-org6840929">
 <blockquote>
 <p>
 <a href="https://www.tpc.org/tpcc/">TPC Benchmark C</a> is an on-line transaction processing (OLTP) benchmark.
@@ -444,10 +417,10 @@ ID&rdquo;:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">UPDATE</span> district
-   <span style="color: #51afef;">SET</span> D_NEXT_O_ID = D_NEXT_O_ID + <span style="color: #da8548; font-weight: bold;">1</span> <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">update the next order id</span>
- <span style="color: #51afef;">WHERE</span> D_W_ID = ?                    <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">for this warehouse</span>
-   <span style="color: #51afef;">AND</span> D_ID = ?                      <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">&amp; this district</span>
+<pre class="src src-sql"><span class="org-keyword">UPDATE</span> district
+   <span class="org-keyword">SET</span> D_NEXT_O_ID = D_NEXT_O_ID + 1 <span class="org-comment-delimiter">-- </span><span class="org-comment">update the next order id
+</span> <span class="org-keyword">WHERE</span> D_W_ID = ?                    <span class="org-comment-delimiter">-- </span><span class="org-comment">for this warehouse
+</span>   <span class="org-keyword">AND</span> D_ID = ?                      <span class="org-comment-delimiter">-- </span><span class="org-comment">&amp; this district</span>
 </pre>
 </div>
 
@@ -475,9 +448,9 @@ Let&rsquo;s look at another example from TPC-C. As part of processing an order,
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">UPDATE</span> warehouse
-   <span style="color: #51afef;">SET</span> W_YTD = W_YTD + ?             <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">sum the year-to-date dollars</span>
- <span style="color: #51afef;">WHERE</span> W_ID = ?                      <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">for this warehouse</span>
+<pre class="src src-sql"><span class="org-keyword">UPDATE</span> warehouse
+   <span class="org-keyword">SET</span> W_YTD = W_YTD + ?             <span class="org-comment-delimiter">-- </span><span class="org-comment">sum the year-to-date dollars
+</span> <span class="org-keyword">WHERE</span> W_ID = ?                      <span class="org-comment-delimiter">-- </span><span class="org-comment">for this warehouse</span>
 </pre>
 </div>
 
@@ -504,8 +477,8 @@ created an access log like this:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">insert</span> <span style="color: #51afef;">into</span> visits (post_id, visited_at, referral_url, user_agent, <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">etc.</span>
-  <span style="color: #51afef;">values</span> ( <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">etc.</span>
+<pre class="src src-sql"><span class="org-keyword">insert</span> <span class="org-keyword">into</span> visits (post_id, visited_at, referral_url, user_agent, <span class="org-comment-delimiter">-- </span><span class="org-comment">etc.
+</span>  <span class="org-keyword">values</span> ( <span class="org-comment-delimiter">-- </span><span class="org-comment">etc.</span>
 </pre>
 </div>
 
@@ -521,13 +494,13 @@ runs as part of the new order transaction?
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span style="color: #51afef;">UPDATE</span> stock
-   <span style="color: #51afef;">SET</span> S_QUANTITY = ? ,              <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">lower the quantity of stock</span>
-       S_YTD = S_YTD + ?,
-       S_ORDER_CNT = S_ORDER_CNT + <span style="color: #da8548; font-weight: bold;">1</span>,
+<pre class="src src-sql"><span class="org-keyword">UPDATE</span> stock
+   <span class="org-keyword">SET</span> S_QUANTITY = ? ,              <span class="org-comment-delimiter">-- </span><span class="org-comment">lower the quantity of stock
+</span>       S_YTD = S_YTD + ?,
+       S_ORDER_CNT = S_ORDER_CNT + 1,
        S_REMOTE_CNT = S_REMOTE_CNT + ?
- <span style="color: #51afef;">WHERE</span> S_I_ID = ?                    <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">for this item</span>
-   <span style="color: #51afef;">AND</span> S_W_ID = ?                    <span style="color: #5B6268;">-- </span><span style="color: #5B6268;">in this warehouse</span>
+ <span class="org-keyword">WHERE</span> S_I_ID = ?                    <span class="org-comment-delimiter">-- </span><span class="org-comment">for this item
+</span>   <span class="org-keyword">AND</span> S_W_ID = ?                    <span class="org-comment-delimiter">-- </span><span class="org-comment">in this warehouse</span>
 </pre>
 </div>
 
@@ -540,9 +513,9 @@ each item can be sold and accounted for separately.
 </p>
 </div>
 </div>
-<div id="outline-container-org04bd09c" class="outline-3">
-<h3 id="org04bd09c">What about other databases?</h3>
-<div class="outline-text-3" id="text-org04bd09c">
+<div id="outline-container-org213138e" class="outline-3">
+<h3 id="org213138e">What about other databases?</h3>
+<div class="outline-text-3" id="text-org213138e">
 <p>
 Hot keys are a problem on <i>every</i> database, not just DSQL. However, each
 database has its own strengths and weaknesses, and so the story plays out
@@ -569,17 +542,17 @@ a counter:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">$ aws dynamodb update-item <span style="color: #98be65;">\</span>
-    --table-name counter <span style="color: #98be65;">\</span>
-    --key <span style="color: #98be65;">'{"pk":{"S":"abc123"}}'</span> <span style="color: #98be65;">\</span>
-    --update-expression <span style="color: #98be65;">"ADD quantity :change"</span> <span style="color: #98be65;">\</span>
+<pre class="src src-sh">$ aws dynamodb update-item <span class="org-sh-escaped-newline">\</span>
+    --table-name counter <span class="org-sh-escaped-newline">\</span>
+    --key <span class="org-string">'{"pk":{"S":"abc123"}}'</span> <span class="org-sh-escaped-newline">\</span>
+    --update-expression <span class="org-string">"ADD quantity :change"</span> <span class="org-sh-escaped-newline">\</span>
     --expression-attribute-values file://values.json
 
-$ <span style="color: #ECBE7B;">cat</span> values.json
+$ <span class="org-type">cat</span> values.json
 
-<span style="color: #51afef;">{</span>
-    <span style="color: #98be65;">":change"</span> : <span style="color: #c678dd;">{</span> <span style="color: #98be65;">"N"</span> : <span style="color: #98be65;">"-5"</span> <span style="color: #c678dd;">}</span>
-<span style="color: #51afef;">}</span>
+{
+    <span class="org-string">":change"</span> : { <span class="org-string">"N"</span> : <span class="org-string">"-5"</span> }
+}
 </pre>
 </div>
 
@@ -596,9 +569,9 @@ themselves having to rethink their schema as they scale.
 </p>
 </div>
 </div>
-<div id="outline-container-orgdb689aa" class="outline-3">
-<h3 id="orgdb689aa">Summary</h3>
-<div class="outline-text-3" id="text-orgdb689aa">
+<div id="outline-container-org5019519" class="outline-3">
+<h3 id="org5019519">Summary</h3>
+<div class="outline-text-3" id="text-org5019519">
 <p>
 In this article we&rsquo;ve taken a deep dive into why <i>hot for write</i> keys can
 prevent your application scaling on DSQL. When designing your schema, keep an

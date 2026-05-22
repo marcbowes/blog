@@ -1,53 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2025-06-18 Wed 19:24 -->
+<!-- 2026-05-22 Fri 13:46 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL scales to zero</title>
 <meta name="author" content="Marc Bowes" />
 <meta name="generator" content="Org Mode" />
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/htmlize.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/bigblow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/hideshow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/responsive.css"/>
-<script type="text/javascript" src="assets/bigblow/js/jquery-1.11.0.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery-ui-1.10.2.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.localscroll-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.scrollto-1.4.3.1-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.zclip.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/bigblow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/hideshow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.stickytableheaders.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/custom-overrides.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed">
-<script>
-// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&amp;dn=gpl-3.0.txt GPL-v3-or-Later
-     function CodeHighlightOn(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.add("code-highlighted");
-         target.classList.add("code-highlighted");
-       }
-     }
-     function CodeHighlightOff(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.remove("code-highlighted");
-         target.classList.remove("code-highlighted");
-       }
-     }
-// @license-end
-</script>
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
 </head>
 <body>
-<div id="content" class="h-full antialiased light">
-<div id="outline-container-orgde11939" class="outline-2">
-<h2 id="orgde11939">Aurora DSQL scales to zero</h2>
-<div class="outline-text-2" id="text-orgde11939">
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-orge231cc6" class="outline-2">
+<h2 id="orge231cc6">Aurora DSQL scales to zero</h2>
+<div class="outline-text-2" id="text-orge231cc6">
 <p>
 The <a href="https://aws.amazon.com/rds/aurora/dsql/">Amazon Aurora DSQL</a> landing page leads with:
 </p>
@@ -90,10 +63,10 @@ DSQL, you get the same effortless scaling and operations at <i>any</i> scale. Ev
 you&rsquo;re on the Free Tier.
 </p>
 </div>
-<div id="outline-container-org4d08fb5" class="outline-3">
-<h3 id="org4d08fb5">Scaling up, scaling down</h3>
-<div class="outline-text-3" id="text-org4d08fb5">
-<aside id="org1c6d5ed">
+<div id="outline-container-org2f883c2" class="outline-3">
+<h3 id="org2f883c2">Scaling up, scaling down</h3>
+<div class="outline-text-3" id="text-org2f883c2">
+<aside id="orgd85638f">
 <p>
 If you haven&rsquo;t already, I recommend reading my <a href="dsql-circle-of-life.html">Circle of Life</a> article to
 understand the overall DSQL architecture.
@@ -107,7 +80,7 @@ like this:
 </p>
 
 
-<figure id="org2d4bd4f">
+<figure id="org2e3bf55">
 <img src="images/one-connection.png" alt="one-connection.png">
 
 </figure>
@@ -118,7 +91,7 @@ processors (QPs):
 </p>
 
 
-<figure id="org309f3f2">
+<figure id="orgc62aeab">
 <img src="images/two-connections.png" alt="two-connections.png">
 
 </figure>
@@ -141,9 +114,9 @@ tell DSQL up front how many QPs I need. Nope.
 </p>
 </div>
 </div>
-<div id="outline-container-orgde37709" class="outline-3">
-<h3 id="orgde37709">Where do QPs come from?</h3>
-<div class="outline-text-3" id="text-orgde37709">
+<div id="outline-container-org101e034" class="outline-3">
+<h3 id="org101e034">Where do QPs come from?</h3>
+<div class="outline-text-3" id="text-org101e034">
 <p>
 Each QP is a Postgres process running inside a <a href="https://firecracker-microvm.github.io/">Firecracker</a> MicroVM (μVM).
 Firecracker is open-source technology, built by AWS, that blends the security
@@ -157,7 +130,7 @@ bunch of QPs that are <i>ready to go</i>. They&rsquo;re just sitting there, wait
 </p>
 
 
-<figure id="org1880dd8">
+<figure id="org5bf943d">
 <img src="images/qp-on-metal.png" alt="qp-on-metal.png">
 
 </figure>
@@ -168,7 +141,7 @@ box shows which QP was selected:
 </p>
 
 
-<figure id="orge4be6a6">
+<figure id="orgeaed209">
 <img src="images/qp-on-metal-select.png" alt="qp-on-metal-select.png">
 
 </figure>
@@ -185,7 +158,7 @@ yellow that 2 QPs were chosen on the same machine:
 </p>
 
 
-<figure id="orga080000">
+<figure id="orgfd730d8">
 <img src="images/qp-on-metal-multi.png" alt="qp-on-metal-multi.png">
 
 </figure>
@@ -198,15 +171,15 @@ connections on the same machine.
 </p>
 </div>
 </div>
-<div id="outline-container-orgb98a7b8" class="outline-3">
-<h3 id="orgb98a7b8">Disconnecting</h3>
-<div class="outline-text-3" id="text-orgb98a7b8">
+<div id="outline-container-org18b88a8" class="outline-3">
+<h3 id="org18b88a8">Disconnecting</h3>
+<div class="outline-text-3" id="text-org18b88a8">
 <p>
 If we disconnect, the μVM is destroyed:
 </p>
 
 
-<figure id="org8280494">
+<figure id="org4f6e666">
 <img src="images/qp-on-metal-hangup.png" alt="qp-on-metal-hangup.png">
 
 </figure>
@@ -216,7 +189,7 @@ If we disconnect, the μVM is destroyed:
 </p>
 
 
-<figure id="org5135705">
+<figure id="org6702a4b">
 <img src="images/qp-on-metal-refill.png" alt="qp-on-metal-refill.png">
 
 </figure>
@@ -230,7 +203,7 @@ If we&rsquo;ve hung up all our connections, what does our cluster look like?
 </p>
 
 
-<figure id="org8b04ec5">
+<figure id="orgdee85b1">
 <img src="images/no-connections.png" alt="no-connections.png">
 
 </figure>
@@ -240,9 +213,9 @@ Is that what you were expecting?
 </p>
 </div>
 </div>
-<div id="outline-container-org18ba80d" class="outline-3">
-<h3 id="org18ba80d">DSQL was designed to &ldquo;scale to zero&rdquo;</h3>
-<div class="outline-text-3" id="text-org18ba80d">
+<div id="outline-container-orgdc0f8b7" class="outline-3">
+<h3 id="orgdc0f8b7">DSQL was designed to &ldquo;scale to zero&rdquo;</h3>
+<div class="outline-text-3" id="text-orgdc0f8b7">
 <p>
 While we were designing DSQL, we met frequently with customers and members of
 the AWS Hero community to ensure we are building the right thing. The feedback
@@ -286,9 +259,9 @@ that in a future article!
 </p>
 </div>
 </div>
-<div id="outline-container-org3709db9" class="outline-3">
-<h3 id="org3709db9">Takeaways</h3>
-<div class="outline-text-3" id="text-org3709db9">
+<div id="outline-container-orge11ad16" class="outline-3">
+<h3 id="orge11ad16">Takeaways</h3>
+<div class="outline-text-3" id="text-orge11ad16">
 <p>
 DSQL has been designed to scale both up and down. When we talk about &ldquo;scale to
 meet any workload&rdquo;, we really mean it. We don&rsquo;t just mean up, we mean down too.

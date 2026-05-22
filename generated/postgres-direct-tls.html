@@ -1,52 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2025-06-10 Tue 14:59 -->
+<!-- 2026-05-22 Fri 13:46 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>How direct TLS can speed up your connections</title>
 <meta name="author" content="Marc Bowes" />
 <meta name="generator" content="Org Mode" />
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/htmlize.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/bigblow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/hideshow.css"/>
-<link rel="stylesheet" type="text/css" href="assets/bigblow/css/responsive.css"/>
-<script type="text/javascript" src="assets/bigblow/js/jquery-1.11.0.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery-ui-1.10.2.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.localscroll-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.scrollTo-1.4.3.1-min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.zclip.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/bigblow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/hideshow.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/jquery.stickytableheaders.min.js"></script>
-<script type="text/javascript" src="assets/bigblow/js/custom-overrides.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<script>
-// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&amp;dn=gpl-3.0.txt GPL-v3-or-Later
-     function CodeHighlightOn(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.add("code-highlighted");
-         target.classList.add("code-highlighted");
-       }
-     }
-     function CodeHighlightOff(elem, id)
-     {
-       var target = document.getElementById(id);
-       if(null != target) {
-         elem.classList.remove("code-highlighted");
-         target.classList.remove("code-highlighted");
-       }
-     }
-// @license-end
-</script>
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
 </head>
 <body>
-<div id="content" class="h-full antialiased light">
-<div id="outline-container-org46e4029" class="outline-2">
-<h2 id="org46e4029">How direct TLS can speed up your connections</h2>
-<div class="outline-text-2" id="text-org46e4029">
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-org2e7ebe8" class="outline-2">
+<h2 id="org2e7ebe8">How direct TLS can speed up your connections</h2>
+<div class="outline-text-2" id="text-org2e7ebe8">
 <p>
 A few months ago, one of my Aurora DSQL teammates reported a curious finding.
 When connecting to their DSQL clusters using the corporate VPN, their
@@ -55,9 +29,9 @@ connections were fast and snappy - as they should be! But, when connecting
 Curiously, this was only happening when in the AWS offices.
 </p>
 </div>
-<div id="outline-container-orga7bb435" class="outline-3">
-<h3 id="orga7bb435">Discovery</h3>
-<div class="outline-text-3" id="text-orga7bb435">
+<div id="outline-container-orgb76290e" class="outline-3">
+<h3 id="orgb76290e">Discovery</h3>
+<div class="outline-text-3" id="text-orgb76290e">
 <p>
 The trigger for this discovery was the public Preview of Aurora DSQL at
 re:Invent 2024. Before the public release, access to DSQL had been restricted,
@@ -128,9 +102,9 @@ made. This second connection wasn&rsquo;t even speaking Postgres!
 </p>
 </div>
 </div>
-<div id="outline-container-org0e721d2" class="outline-3">
-<h3 id="org0e721d2">How PostgreSQL does TLS</h3>
-<div class="outline-text-3" id="text-org0e721d2">
+<div id="outline-container-org35d69a5" class="outline-3">
+<h3 id="org35d69a5">How PostgreSQL does TLS</h3>
+<div class="outline-text-3" id="text-org35d69a5">
 <p>
 <i>Reference: <a href="https://www.postgresql.org/docs/16/protocol-flow.html">Message Flow</a> from the Postgres 16 documentation.</i>
 </p>
@@ -174,9 +148,9 @@ and why isn&rsquo;t it following protocol?
 </p>
 </div>
 </div>
-<div id="outline-container-orgc5624aa" class="outline-3">
-<h3 id="orgc5624aa">Cisco TLS Server Identity Discovery</h3>
-<div class="outline-text-3" id="text-orgc5624aa">
+<div id="outline-container-org9d6b914" class="outline-3">
+<h3 id="org9d6b914">Cisco TLS Server Identity Discovery</h3>
+<div class="outline-text-3" id="text-org9d6b914">
 <p>
 After engaging with our corporate networking team, they shared the following
 resource with us:
@@ -227,9 +201,9 @@ up after 3s, allowing the original connection through. Mystery solved!
 </p>
 </div>
 </div>
-<div id="outline-container-org6ffefd4" class="outline-3">
-<h3 id="org6ffefd4">Direct TLS support</h3>
-<div class="outline-text-3" id="text-org6ffefd4">
+<div id="outline-container-org09f7f52" class="outline-3">
+<h3 id="org09f7f52">Direct TLS support</h3>
+<div class="outline-text-3" id="text-org09f7f52">
 <p>
 Here are those same Postgres docs again, this time on <a href="https://www.postgresql.org/docs/17/protocol-flow.html#PROTOCOL-FLOW-SSL">version 17</a>. There&rsquo;s new
 content!
@@ -296,7 +270,7 @@ requesting TLS, you&rsquo;ll get rejected:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">psql <span style="color: #98be65;">"host=beabuc4gtix7m2hr6xh2huewkm.dsql.us-west-2.on.aws sslmode=disable"</span>
+<pre class="src src-sh">psql <span class="org-string">"host=beabuc4gtix7m2hr6xh2huewkm.dsql.us-west-2.on.aws sslmode=disable"</span>
 FATAL:  unable to accept connection, SSL is mandatory. AWS Authentication is required.
 </pre>
 </div>
@@ -319,19 +293,19 @@ to learn more about its development, checkout these threads:
 </ul>
 </div>
 </div>
-<div id="outline-container-org30fce4d" class="outline-3">
-<h3 id="org30fce4d">Using direct TLS with Aurora DSQL</h3>
-<div class="outline-text-3" id="text-org30fce4d">
+<div id="outline-container-orgc4152b6" class="outline-3">
+<h3 id="orgc4152b6">Using direct TLS with Aurora DSQL</h3>
+<div class="outline-text-3" id="text-orgc4152b6">
 <p>
 Here is a full example of connecting to a cluster using psql and direct TLS:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span style="color: #c678dd;">export</span> <span style="color: #dcaeea;">ENDPOINT</span>=beabuc4gtix7m2hr6xh2huewkm.dsql.us-west-2.on.aws
-<span style="color: #c678dd;">export</span> <span style="color: #dcaeea;">PGPASSWORD</span>=$<span style="color: #51afef;">(</span>aws dsql generate-db-connect-admin-auth-token --hostname $<span style="color: #dcaeea;">ENDPOINT</span><span style="color: #51afef;">)</span>
-psql <span style="color: #98be65;">"host=</span><span style="color: #a9a1e1;">$</span><span style="color: #dcaeea;">ENDPOINT</span><span style="color: #98be65;"> user=admin dbname=postgres sslmode=require sslnegotiation=direct"</span>
-<span style="color: #c678dd;">psql</span> <span style="color: #51afef;">(</span><span style="color: #da8548; font-weight: bold;">17.4</span> <span style="color: #c678dd;">(</span>Homebrew<span style="color: #c678dd;">)</span>, server <span style="color: #da8548; font-weight: bold;">16.9</span><span style="color: #51afef;">)</span>
-SSL connection <span style="color: #51afef;">(</span>protocol: TLSv1.3, cipher: TLS_AES_128_GCM_SHA256, compression: off, ALPN: postgresql<span style="color: #51afef;">)</span>
+<pre class="src src-sh"><span class="org-builtin">export</span> <span class="org-variable-name">ENDPOINT</span>=beabuc4gtix7m2hr6xh2huewkm.dsql.us-west-2.on.aws
+<span class="org-builtin">export</span> <span class="org-variable-name">PGPASSWORD</span>=$(aws dsql generate-db-connect-admin-auth-token --hostname $<span class="org-variable-name">ENDPOINT</span>)
+psql <span class="org-string">"host=</span><span class="org-string"><span class="org-constant">$</span></span><span class="org-string"><span class="org-variable-name">ENDPOINT</span></span><span class="org-string"> user=admin dbname=postgres sslmode=require sslnegotiation=direct"</span>
+<span class="org-function-name">psql</span> (17.4 (Homebrew), server 16.9)
+SSL connection (protocol: TLSv1.3, cipher: TLS_AES_128_GCM_SHA256, compression: off, ALPN: postgresql)
 </pre>
 </div>
 
@@ -340,7 +314,7 @@ You can also use <code>pdsql</code> <a href="https://github.com/marcbowes/postgr
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">pdsql <span style="color: #98be65;">"host=beabuc4gtix7m2hr6xh2huewkm.dsql.us-west-2.on.aws user=admin dbname=postgres"</span>
+<pre class="src src-sh">pdsql <span class="org-string">"host=beabuc4gtix7m2hr6xh2huewkm.dsql.us-west-2.on.aws user=admin dbname=postgres"</span>
 </pre>
 </div>
 
