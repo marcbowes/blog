@@ -4,7 +4,7 @@
 :PROPERTIES:
 :RSS_PERMALINK: dsql-auth-troubleshooting.html
 :PUBDATE:  2026-05-22
-:ID:       0f5e2ccf-36fb-4fe5-ada4-d001f966ed2c
+:ID:       902ee5b7-3dcf-4c92-8523-0d3c48a8cb76
 :END:
 #+setupfile: ../templates/level0.org
 
@@ -16,11 +16,29 @@ configuring their clients and credentials.
 Before continuing, I recommend reading [[file:dsql-auth.org][Aurora DSQL: How authentication and
 authorization works]], which should give you a robust mental model of how things
 work end to end.
+* [[file:/Users/bowes/code/blog/src/org/content/dsql-adjudicator.org][Aurora DSQL: The Adjudicator]]
+:PROPERTIES:
+:RSS_PERMALINK: dsql-adjudicator.html
+:PUBDATE:  2026-05-22
+:ID:       450fbbe1-c46f-43bb-8037-7dc312da5454
+:END:
+#+setupfile: ../templates/level0.org
+Aurora DSQL: The Adjudicator
+
+This article is about an internal component of the Aurora DSQL architecture that
+we call the Adjudicator. I'd recommend reading at least my article on the [[file:dsql-circle-of-life.org][Circle
+of Life]] or Marc Brooker's blog on [[https://brooker.co.za/blog/2024/12/05/inside-dsql-writes.html][Transactions and Durability]] before continuing
+with this one.
+
+Unlike other distributed databases, DSQL fully decouples reads and writes. In
+order to commit a transaction, we /just/ need to durably record it in the
+journal. If only it were so simple. The Adjudicator's job is to abstract over
+the many (many) challenges in getting this right.
 * [[file:/Users/bowes/code/blog/src/org/content/dsql-coupler.org][Aurora DSQL: Meet Coupler]]
 :PROPERTIES:
 :RSS_PERMALINK: dsql-coupler.html
 :PUBDATE:  2026-05-13
-:ID:       6b6012c7-2838-43d4-97df-42c3077f0498
+:ID:       a5efa24a-4107-403d-ac61-0e56b2c7f8ac
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: Meet Coupler
@@ -32,7 +50,7 @@ From /the [[file:dsql-circle-of-life.org][Circle of Life]]/:
 :PROPERTIES:
 :RSS_PERMALINK: dsql-pce.html
 :PUBDATE:  2025-09-04
-:ID:       a7c0ac20-c279-4c02-b192-bcdac74cba46
+:ID:       a9f62019-bb56-496f-a340-f26c32af15f5
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: Pushdown Compute Engine
@@ -49,7 +67,7 @@ a new concept for relational databases. Aurora PostgreSQL looks like this:
 :PROPERTIES:
 :RSS_PERMALINK: dsql-tpcb.html
 :PUBDATE:  2025-07-02
-:ID:       b8ab5674-82c3-4221-b125-ee3215d05588
+:ID:       a3c9e2d5-db6e-49c9-b3fb-8552b2e3530c
 :END:
 #+setupfile: ../templates/level0.org
 DSQL sucks at TPC-B
@@ -64,7 +82,7 @@ and team made a fantastic video on the DoiT YouTube channel:
 :PROPERTIES:
 :RSS_PERMALINK: dsql-tcpb.html
 :PUBDATE:  2025-07-02
-:ID:       da3a4784-b903-4799-b2ee-f6a26211bb38
+:ID:       e321abd9-2309-4f54-a7cc-ef339cddbaf8
 :END:
 #+setupfile: ../templates/level0.org
 DSQL sucks at TPC-B
@@ -74,7 +92,7 @@ This page is a redirect to [[file:dsql-tpcb.org]] because I can't spell.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-scales-to-zero.html
 :PUBDATE:  2025-06-18
-:ID:       d46f0f03-d6f8-4698-960a-a7c01243191c
+:ID:       0973ec42-e808-46fd-a286-30f6febf95bc
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL scales to zero
@@ -91,7 +109,7 @@ demand with zero infrastructure management and zero downtime maintenance.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-avoid-hot-keys.html
 :PUBDATE:  2025-06-06
-:ID:       5a3ef35c-86f8-4a6f-b4f2-cbd4198b0f92
+:ID:       1fc5fcdf-e87d-4584-9f8f-8f835ea292a1
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL Best Practices: Avoid hot keys
@@ -105,7 +123,7 @@ storage, it can be queried by future transactions.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-how-to-spend-a-dollar.html
 :PUBDATE:  2025-06-02
-:ID:       0e060171-a4a8-427e-816a-c3ccab220655
+:ID:       0deb3cf7-6779-4125-878a-d355bf34dd74
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: How to spend a dollar
@@ -124,7 +142,7 @@ only charged for one logical copy of your data.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-circle-of-life.html
 :PUBDATE:  2025-05-23
-:ID:       0c107b55-b38b-4575-8cb4-09ebc0c474b1
+:ID:       1c6c8b37-1066-47a3-a91a-0fb44a984b78
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL and the Circle of Life
@@ -140,7 +158,7 @@ reads     | {s}        |  apply changes
 :PROPERTIES:
 :RSS_PERMALINK: postgres-direct-tls.html
 :PUBDATE:  2025-05-21
-:ID:       0a034703-a35f-4c14-920d-15e56e338467
+:ID:       b8ce4b86-482b-4afa-9768-d282716edb43
 :END:
 #+setupfile: ../templates/level0.org
 How direct TLS can speed up your connections
@@ -153,7 +171,7 @@ Curiously, this was only happening when in the AWS offices.
 
 ** Discovery
 :PROPERTIES:
-:ID:       8b685f1b-b870-41a2-bcda-bbe85ef89644
+:ID:       64332159-13f3-4677-a672-a13ca4701e6d
 :END:
 
 The trigger for this discovery was the public Preview of Aurora DSQL at
@@ -164,7 +182,7 @@ with DSQL off-VPN, and realized it was slower - way slower - than before.
 :PROPERTIES:
 :RSS_PERMALINK: dsql-auth.html
 :PUBDATE:  2025-05-13
-:ID:       eeaa00b1-5611-408f-8282-2901c427d6e8
+:ID:       e2fbfe4e-64ef-4126-b53a-9a356a861b07
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: How authentication and authorization works

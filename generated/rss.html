@@ -1,12 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-22 Fri 14:01 -->
+<!-- 2026-05-22 Fri 18:16 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>marc-bowes.com</title>
 <meta name="author" content="Marc Bowes" />
 <meta name="generator" content="Org Mode" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
@@ -84,6 +89,28 @@ configuring their clients and credentials.
 Before continuing, I recommend reading <a href="dsql-auth.html">Aurora DSQL: How authentication and
 authorization works</a>, which should give you a robust mental model of how things
 work end to end.
+</p>
+</div>
+</div>
+<div id="outline-container-orga6c381f" class="outline-2">
+<h2 id="orga6c381f"><a href="dsql-adjudicator.html">Aurora DSQL: The Adjudicator</a></h2>
+<div class="outline-text-2" id="text-orga6c381f">
+<p>
+Aurora DSQL: The Adjudicator
+</p>
+
+<p>
+This article is about an internal component of the Aurora DSQL architecture that
+we call the Adjudicator. I&rsquo;d recommend reading at least my article on the <a href="dsql-circle-of-life.html">Circle
+of Life</a> or Marc Brooker&rsquo;s blog on <a href="https://brooker.co.za/blog/2024/12/05/inside-dsql-writes.html">Transactions and Durability</a> before continuing
+with this one.
+</p>
+
+<p>
+Unlike other distributed databases, DSQL fully decouples reads and writes. In
+order to commit a transaction, we <i>just</i> need to durably record it in the
+journal. If only it were so simple. The Adjudicator&rsquo;s job is to abstract over
+the many (many) challenges in getting this right.
 </p>
 </div>
 </div>
@@ -191,7 +218,7 @@ storage, it can be queried by future transactions.
 </p>
 
 
-<figure id="orgdb862e0">
+<figure id="org0f57c32">
 <img src="images/circle1.png" alt="circle1.png">
 
 </figure>

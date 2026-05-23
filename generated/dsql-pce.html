@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-22 Fri 13:46 -->
+<!-- 2026-05-22 Fri 18:08 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: Pushdown Compute Engine</title>
@@ -112,7 +112,7 @@ something like this:
 </p>
 
 
-<figure id="orgce1e38d">
+<figure id="org410e59c">
 <img src="images/circle4.png" alt="circle4.png">
 
 </figure>
@@ -217,7 +217,7 @@ Now, let&rsquo;s see what happens when fetch all the users:
 </pre>
 </div>
 
-<aside id="org6007280">
+<aside id="orga3b185d">
 <p>
 <code>EXPLAIN $query</code> asks the query planner what it would do if it were to run the
 given query. <code>EXPLAIN ANALYZE</code> goes a step further and actually runs the query.
@@ -379,7 +379,7 @@ not the entire row. This saves bytes/sec over the network, but it&rsquo;s not as
 optimal as simply sending a single result back.
 </p>
 
-<aside id="orgebbd30f">
+<aside id="orgbd5e265">
 <p>
 As this table grows, DSQL will automatically partition the table over
 more storage nodes, which will speed up the row-by-row count because the QP will

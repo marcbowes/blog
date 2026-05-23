@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-05-22 Fri 18:16 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aurora DSQL: The Adjudicator</title>
+<meta name="author" content="Marc Bowes" />
+<meta name="generator" content="Org Mode" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+</head>
+<body>
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-orgd431154" class="outline-2">
+<h2 id="orgd431154">Aurora DSQL: The Adjudicator</h2>
+<div class="outline-text-2" id="text-orgd431154">
+<p>
+This article is about an internal component of the Aurora DSQL architecture that
+we call the Adjudicator. I&rsquo;d recommend reading at least my article on the <a href="dsql-circle-of-life.html">Circle
+of Life</a> or Marc Brooker&rsquo;s blog on <a href="https://brooker.co.za/blog/2024/12/05/inside-dsql-writes.html">Transactions and Durability</a> before continuing
+with this one.
+</p>
+
+<p>
+Unlike other distributed databases, DSQL fully decouples reads and writes. In
+order to commit a transaction, we <i>just</i> need to durably record it in the
+journal. If only it were so simple. The Adjudicator&rsquo;s job is to abstract over
+the many (many) challenges in getting this right.
+</p>
+</div>
+<div id="outline-container-org01cd197" class="outline-3">
+<h3 id="org01cd197">Conflicts</h3>
+<div class="outline-text-3" id="text-org01cd197">
+<p>
+The first design challenge is: <i>am I even allowed to commit?</i> Consider a
+transaction to pay a debt:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><span class="org-keyword">SELECT</span> balance <span class="org-keyword">FROM</span> accounts <span class="org-keyword">WHERE</span> id = 1;
+  <span class="org-comment-delimiter">-- </span><span class="org-comment">returns 100
+</span>
+<span class="org-comment-delimiter">-- </span><span class="org-comment">application checks: are there sufficient funds?
+</span><span class="org-comment-delimiter">--   </span><span class="org-comment">-&gt; yes
+</span><span class="org-keyword">UPDATE</span> accounts <span class="org-keyword">SET</span> balance = balance - 100 <span class="org-keyword">WHERE</span> id = 1;
+
+<span class="org-comment-delimiter">-- </span><span class="org-comment">now the credit
+</span><span class="org-keyword">UPDATE</span> accounts <span class="org-keyword">SET</span> balance = balance + 100 <span class="org-keyword">WHERE</span> id = 2;
+</pre>
+</div>
+
+<p>
+This transaction should commit on its own, but if <i>another</i> transaction
+concurrently tried to deduct funds from the same account (<code>id 1</code>), then only one
+should be allowed to commit.
+</p>
+
+<p>
+DSQL does these checks <i>optimistically</i> at commit time. In a pessimistic system,
+the first transaction to <code>UPDATE id 1</code> would hold a lock until commit time, and
+the second transaction would wait on that lock.
+</p>
+
+<p>
+The Query Processor (QP) and Adjudicator work together to implement this. The QP
+assembles a transaction that looks (conceptually) like this:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-yaml"><span class="org-variable-name">transaction</span>:
+    <span class="org-variable-name">start_time</span>: xxx
+
+<span class="org-variable-name">writes</span>:
+    <span class="org-variable-name">accounts</span>:
+        <span class="org-variable-name">1</span>: { <span class="org-variable-name">balance</span>: 0   }
+        <span class="org-variable-name">2</span>: { <span class="org-variable-name">balance</span>: 200 }
+</pre>
+</div>
+
+<p>
+<i>You&rsquo;ll be pleased to know we do not, in fact, use YAML in DSQL.</i>
+</p>
+
+<p>
+The Adjudicator will check if any of proposed changes <i>conflict</i> with any other
+<i>recently</i> written keys, based on the transaction&rsquo;s start time. Because DSQL is
+using accurate clocks and never serves stale reads, any transaction that
+started <i>after</i> a key was last written is therefore guaranteed to have seen the
+latest data.
+</p>
+
+<p>
+If all checks pass, the Adjudicator picks a commit time, then atomically commits
+the transaction to the journal (more on this later).
+</p>
+</div>
+</div>
+<div id="outline-container-org8ba2ad0" class="outline-3">
+<h3 id="org8ba2ad0">Pipelining</h3>
+<div class="outline-text-3" id="text-org8ba2ad0">
+<p>
+The journal&rsquo;s API supports <i>pipelining</i>, which is to say that the Adjudicator
+doesn&rsquo;t need to wait for an acknowledgment before committing the new
+transaction. This is important because replication across Availability Zones (or
+AWS Regions) takes time, and we don&rsquo;t want to be waiting.
+</p>
+
+<p>
+In order to support this, writes are <i>pre-conditioned</i> in some way. The journal
+has several features to support this. The simplest one to explain is &ldquo;expected
+sequence number&rdquo;. This allows the Adjudicator to blast writes at the journal:
+</p>
+
+<ul class="org-ul">
+<li>sequence=1, expected=0: [record some data]</li>
+<li>sequence=2, expected=1: [record some data]</li>
+<li>sequence=3, expected=2: [record some data]</li>
+</ul>
+
+<p>
+Without pipelining, every one of these 3 writes would need to wait on
+replication. For example, if replication took 3ms, then we&rsquo;d be looking at 9ms
+in total. With pipelining, the total time is reduced to ~3ms.
+</p>
+
+<p>
+This is safe because failure <i>cascades</i>. If the write at <code>sequence=2</code> is
+rejected, then the write at <code>sequence=3</code> is also rejected, because the journal
+never reached <code>sequence=2</code> to satisfy its expectation. The Adjudicator can&rsquo;t
+end up with partial or out-of-order commits.
+</p>
+
+<p>
+Expected sequence numbers are one of the first such features the journal added,
+but they&rsquo;ve since added concepts such as &ldquo;generations&rdquo; that we make heavy use
+of. So, why would your expectations not match reality? Let&rsquo;s talk about
+failure.
+</p>
+
+<p>
+<i>Side note: both the Adjudicator and journal are written in Rust, and are based
+around <code>async</code> concepts.</i>
+</p>
+</div>
+</div>
+<div id="outline-container-org17f2a54" class="outline-3">
+<h3 id="org17f2a54">Availability</h3>
+<div class="outline-text-3" id="text-org17f2a54">
+
+<figure id="org8709fb4">
+<img src="images/adjudicator-leader-standby.png" alt="adjudicator-leader-standby.png">
+
+</figure>
+
+<p>
+If an Adjudicator explodes immediately after committing the transaction, the
+transaction is still durable. <i>Standby</i> Adjudicators (in other Availability
+Zones) are tailing the journal and learning about all the committed
+transactions. In addition to committing transactions, the leader also writes
+<i>heartbeats</i> into the journal. These heartbeats serve multiple purposes (see
+<i>The flow of time</i> in the Circle of Life), including <i>failure detection</i> of the
+leader.
+</p>
+
+<p>
+If a standby detects the leader has become unavailable, it will try and become
+the leader. As previously mentioned the journal&rsquo;s API provides us tools to not
+only elect a new leader, but to also <i>fence off</i> the old leader. Consider:
+</p>
+
+<ol class="org-ol">
+<li>Adjudicator A is the leader, and temporarily loses network connectivity</li>
+<li>B becomes the leader</li>
+<li>A regains connectivity, attempts to record a transaction</li>
+</ol>
+
+<p>
+The journal guarantees that A&rsquo;s attempt to commit will be rejected.
+</p>
+
+<p>
+Together, these properties mean that DSQL can recover from failure extremely
+quickly (hundreds of milliseconds). Obviously, the Adjudicator itself is rock
+solid and doesn&rsquo;t crash, but infrastructure failures do happen from time to
+time.
+</p>
+
+<p>
+We&rsquo;ve also optimized for graceful handover, so that we can deploy with <i>even
+less</i> impact. This is really important to us, because it allows us to deliver
+features and performance updates to customers without the need for maintenance
+windows.
+</p>
+</div>
+</div>
+<div id="outline-container-org0049b6e" class="outline-3">
+<h3 id="org0049b6e">Journals</h3>
+<div class="outline-text-3" id="text-org0049b6e">
+
+<figure id="org554cc5f">
+<img src="images/adjudicator-journals.png" alt="adjudicator-journals.png">
+
+</figure>
+
+<p>
+The Adjudicator writes transactions to multiple <i>data</i> journals, using erasure
+encoding. We do this to lower tail latency. The journal is an unbelievably
+awesome piece of software, with near perfect latency at every percentile. But
+tail latency is still a thing, and picking multiple independent paths is a great
+way to deal with outliers.
+</p>
+
+<p>
+Adjudicators also have <i>metadata</i> journal that they use to record heartbeats,
+coordinate leadership changes, and orchestrate scaling. Because there are
+multiple journals, actually enacting a leadership change is somewhat involved,
+and I won&rsquo;t go into it here.
+</p>
+</div>
+</div>
+<div id="outline-container-org5bd4854" class="outline-3">
+<h3 id="org5bd4854">Scaling</h3>
+<div class="outline-text-3" id="text-org5bd4854">
+<p>
+The Adjudicator needs to scale when it runs out of CPU doing actual
+adjudication, or when the journals run out of bandwidth. In order to scale, the
+Adjudicator needs to hand over part of the &ldquo;keyspace&rdquo; to another Adjudicator.
+</p>
+
+<p>
+If a cluster is operating at really low scale (remember: DSQL scales reads and
+writes independently; I&rsquo;m only referring to <i>write scale</i> here), then we only
+need a single <i>range</i>. Back to our original example: we submitted a transaction
+that updated accounts <code>id 1</code> or <code>id 2</code> (in a Postgres schema). This is mapped
+into a single adjudication range.
+</p>
+
+<p>
+As we add, remove, and updated rows more and more frequently, the Adjudicator
+will report <i>write heat</i>. More specifically, it will track <i>where</i> the write
+heat is. Is it uniform, Zipfian, or something else? This information will be
+used to generate <i>split points</i>. Effectively, the Adjudicator might decide that
+it should only handle accounts <code>1 to 1000</code> while some other Adjudicator should
+handle all other accounts. Similarly, we might <i>merge</i> ranges back in. If you do
+a large data load (lots of writes), and then only <i>read</i> the data, there is no
+need to keep so much infrastructure lying around idle. This is all entirely
+dynamic, based on actual demand.
+</p>
+</div>
+</div>
+<div id="outline-container-org514e97b" class="outline-3">
+<h3 id="org514e97b">2PC</h3>
+<div class="outline-text-3" id="text-org514e97b">
+<p>
+If a split caused <code>id 1</code> and <code>id 2</code> to be owned by different Adjudicators, DSQL
+still needs to ensure <i>atomicity.</i> With traditional two-phased commit, the happy
+path looks like:
+</p>
+
+<ol class="org-ol">
+<li>QP -&gt; Adj[1]: Check and Lock id=1</li>
+<li>QP -&gt; Adj[2]: Check and Lock id=2</li>
+<li>QP -&gt; Adj[1]: Commit</li>
+<li>QP -&gt; Adj[2]: Commit</li>
+</ol>
+
+<p>
+There are many unhappy paths. If the Adjudicator for <code>id 2</code> fails, then <code>id 1</code>
+becomes locked. Or the QP could fail. 2PC is fairly well understood, but even a
+correct implementation can be operationally unpleasant.
+</p>
+
+<p>
+Instead, DSQL picks <i>one</i> of the Adjudicators to be the committer. Let&rsquo;s say we
+pick the second Adjudicator. The QP will send the entire transaction to the
+<i>first</i> Adjudicator which will do concurrency control on <code>id 1</code>, then forward
+the transaction to the <i>second</i> Adjudicator which will do concurrency control on
+<code>id 2</code>, then atomically commit the entire transaction.
+</p>
+
+
+<figure id="org22c701c">
+<img src="images/adjudicator-hybrid-commit.png" alt="adjudicator-hybrid-commit.png">
+
+</figure>
+
+<p>
+The forwarded commit has a timeout on it, which is bound by the (tiny) <i>lease
+duration</i> that we already use for leadership. This design means there is no need
+to do any cleanup if anything fails.
+</p>
+
+<p>
+This design is also optimized for network round-trips, and we&rsquo;ve taken the time
+to implement parallelism where possible so that transactions that touch many
+Adjudicators don&rsquo;t take proportionally longer.
+</p>
+
+<p>
+There are many things to like about this design. In addition to what I&rsquo;ve
+already explained, there is never a need to reshard <i>to rebalance load</i> across
+the commit protocol itself - the daisy chain works across any partition layout,
+so the only resharding we do is the kind described in the Scaling section,
+which is about adding or removing capacity. One downside of this design is that
+for any key, it may be updated <i>anywhere</i>. This makes consuming the journal
+more challenging than in a traditional design. As it turns out, consuming an
+infinitely scalable journal is just hard no matter what you do, and I&rsquo;ll
+explain how we solved in that in a future article.
+</p>
+</div>
+</div>
+<div id="outline-container-org165c017" class="outline-3">
+<h3 id="org165c017">Multi-Region</h3>
+<div class="outline-text-3" id="text-org165c017">
+<p>
+In a multi-Region deployment, <i>each DSQL cluster</i> has its own Adjudicators with
+active redundancy in three Availability Zones. Their journals are synchronized
+through the multi-Region Journal system, which I won&rsquo;t explain here. The
+important thing to understand is that all the journals are magically kept in
+sync. Practically, this means that there is still only a single leader for a
+keyrange.
+</p>
+
+<p>
+Adjudicators encapsulate this problem for the QP, which simply commits to its
+local region. If the leader is in another AWS Region, the Adjudicator will proxy
+the request over the WAN. The commit will then be replicated back. It doesn&rsquo;t
+really matter where the leader is, since in either case DSQL must ensure the
+other Region has acknowledged the commit for it to be considered durable.
+</p>
+</div>
+</div>
+<div id="outline-container-org942a1ca" class="outline-3">
+<h3 id="org942a1ca">Future stamping</h3>
+<div class="outline-text-3" id="text-org942a1ca">
+<p>
+The commit timestamp is picked by the (committer) Adjudicator. This value is
+picked to be a time &ldquo;in the future&rdquo;. We use a combination of the TimeSync
+service and ClockBound library to pick a starting value, then additionally pad
+that time out to account for replication delay (which the Adjudicator monitors
+closely). Consider this timeline, with fictitious numbers:
+</p>
+
+<ol class="org-ol">
+<li>A transaction starts at <code>T=1</code></li>
+<li>It attempts to commit <code>T=5</code></li>
+<li>The Adjudicator knows the current time is ~=T=5=, but clocks are unreliable</li>
+<li>It knows <i>for sure</i> the time is in the range <code>(4,6)</code></li>
+<li>It selects the more conservative value <code>T=6</code></li>
+<li>Replication delay is known to be another 1 (unit of made up time)</li>
+<li>It pads the commit time to <code>T=7</code></li>
+<li>It commits (<i>actual time</i> is still <code>T=5</code>)</li>
+<li>The ack is held until <code>T=7</code></li>
+<li>The commit is ack&rsquo;d</li>
+</ol>
+
+<p>
+What&rsquo;s useful about this is that <i>writers</i> pay for replication delay, not
+readers. DSQL never serves stale reads. After the commit completes, a reader
+will pick a start time <code>T&gt;=7</code> and not have to wait to see the latest data.
+</p>
+
+<p>
+This is a wild trick. Imagine AWS launched a Region on the moon, and you had a
+multi-Region setup between US, EU and moon. In this design, DSQL would offer
+single-digit second commit latencies, while <i>all other</i> reads and writes would
+continue to be local, fast, and strongly consistent.
+</p>
+</div>
+</div>
+<div id="outline-container-orgbcfaff4" class="outline-3">
+<h3 id="orgbcfaff4">Other SQL features</h3>
+<div class="outline-text-3" id="text-orgbcfaff4">
+<p>
+The Adjudicator is not constrained to <i>only</i> offering write-write conflict
+detection. Let&rsquo;s talk about two features that DSQL doesn&rsquo;t currently offer:
+foreign keys and <code>SERIALIZABLE</code>. Every now and then a customer will ask us if
+our architecture makes this kind of feature hard or even impossible. Nope! It&rsquo;s
+really quite simple, and by far the least difficult part of this system.
+</p>
+
+<p>
+Let&rsquo;s extend our banking example. We might want to maintain an audit table of
+all debit-credits:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><span class="org-comment-delimiter">-- </span><span class="org-comment">as before: do the payment
+</span>
+<span class="org-keyword">INSERT</span> <span class="org-keyword">INTO</span> audit (payer_id, payee_id, amount)
+  <span class="org-keyword">VALUES</span> (1, 2, 100);
+</pre>
+</div>
+
+<p>
+If you wanted to ensure <i>referential integrity</i> then you&rsquo;d want DSQL to reject a
+subsequent transaction that tried to delete one of the accounts:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><span class="org-keyword">DELETE</span> <span class="org-keyword">FROM</span> accounts <span class="org-keyword">WHERE</span> id = 1;
+</pre>
+</div>
+
+<p>
+<i>NOTE: If this delete was run concurrently with the payment DSQL would reject
+one the transactions because of a write-write conflict on <code>id 1</code>.</i>
+</p>
+
+<p>
+With no concurrency, doing this is simple. The QP will look at the schema and
+note the foreign key. Then, it will query the <code>audit</code> table for any <code>payer_id</code>
+or <code>payee_id</code> with the value of <code>1</code>. If there are any, the transaction must be
+rejected.
+</p>
+
+<p>
+But of course, there&rsquo;s a race condition here - what if we concurrently added a
+row that depends on <code>id 1</code> while simultaneously deleting it? 
+</p>
+
+<p>
+In order to implement this, DSQL needs to inform the Adjudicator about a
+write-exists conflict. So the transaction might look like:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-yaml"><span class="org-variable-name">transaction</span>:
+    <span class="org-variable-name">start_time</span>: xxx
+
+<span class="org-variable-name">writes</span>:
+    <span class="org-variable-name">accounts</span>:
+        <span class="org-variable-name">1</span>: DELETE
+</pre>
+</div>
+
+<p>
+Meanwhile, other transactions that are trying to <i>refer</i> to <code>id 1</code> are asking
+the Adjudicator to ensure the row still exists:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-yaml"><span class="org-variable-name">transaction</span>:
+    <span class="org-variable-name">start_time</span>: xxx
+
+<span class="org-variable-name">writes</span>:
+    <span class="org-variable-name">audit</span>:
+        <span class="org-variable-name">$uuid</span>: { <span class="org-variable-name">payer_id</span>: 1, <span class="org-variable-name">payee_id</span>: 2, ... }
+
+<span class="org-variable-name">exists</span>:
+    <span class="org-variable-name">accounts</span>: [1, 2]
+</pre>
+</div>
+
+<p>
+Compared to write-write conflicts, which you express by either writing a row or
+using <code>SELECT .. FOR UPDATE</code>, existence checking doesn&rsquo;t conflict with other
+existence checks, nor does it conflict with writes that change (vs. delete) the
+row. The actual Adjudicator language is, of course, a bit more involved than
+what I&rsquo;m illustrating here.
+</p>
+
+<p>
+The <code>SERIALIZABLE</code> isolation level can also be expressed naturally in this way.
+The QP simply needs to track what was read, and ask the Adjudicator to ensure
+that nothing it read was changed since it started its transaction.
+</p>
+</div>
+</div>
+<div id="outline-container-org89723c8" class="outline-3">
+<h3 id="org89723c8">Summary</h3>
+<div class="outline-text-3" id="text-org89723c8">
+<p>
+The Adjudicator is a critical part of the DSQL architecture, responsible for
+concurrency control, atomicity, durability across Availability Zones or Regions,
+and automatically scales to handle write throughput.
+</p>
+
+<p>
+The design leverages <i>active redundancy</i> via the replicated state machine
+pattern, making heavy use of the battle hardened journal service. 
+</p>
+
+<p>
+We&rsquo;ve spent significant time in this component. I haven&rsquo;t covered everything in
+this article. It&rsquo;s written in Rust, which gives us great performance and
+reliability. We&rsquo;ve used formal methods to ensure our protocols are correct, have
+build-time tests to ensure our implementation matches the specifications, and do
+Game Days either by ourselves or in conjunction with the journal team.
+</p>
+
+<p>
+We&rsquo;ve optimized for network round-trips, and ensured our cross-shard commit
+protocol has the lowest possible latency, and recovers automatically and
+immediately when things fail.
+</p>
+
+<p>
+The Adjudicator is a key part of the <i>magical experience</i> of running an
+application on DSQL. Our investments in near-zero downtime recovery from failure
+or changes in topology mean that we can scale clusters quickly in response to
+surges in demand. As a DSQL customer, you don&rsquo;t need to provision capacity, or
+pick shard keys. You don&rsquo;t need to do anything for High Availability - that
+comes out of the box. These properties aren&rsquo;t an accident, they&rsquo;re precisely
+what we designed for, and why we put so much time into building and testing the
+Adjudicator!
+</p>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>

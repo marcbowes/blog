@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-22 Fri 13:46 -->
+<!-- 2026-05-22 Fri 18:08 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL Best Practices: Avoid Hot keys</title>
@@ -60,7 +60,7 @@ storage, it can be queried by future transactions.
 </p>
 
 
-<figure id="org59ff9ea">
+<figure id="org6ae5cc1">
 <img src="images/circle1.png" alt="circle1.png">
 
 </figure>
@@ -118,7 +118,7 @@ needs to read the <i>latest</i> row from storage:
 </p>
 
 
-<figure id="org454f868">
+<figure id="org7a2252b">
 <img src="images/hotkeys-read-counter.png" alt="hotkeys-read-counter.png">
 
 </figure>
@@ -166,7 +166,7 @@ And finally, we&rsquo;re going to commit:
 </p>
 
 
-<figure id="orge89a771">
+<figure id="org7b9568a">
 <img src="images/hotkeys-write-counter.png" alt="hotkeys-write-counter.png">
 
 </figure>
@@ -177,7 +177,7 @@ journal and apply the update:
 </p>
 
 
-<figure id="org2f3dfe1">
+<figure id="org7229028">
 <img src="images/hotkeys-apply-counter.png" alt="hotkeys-apply-counter.png">
 
 </figure>
@@ -212,7 +212,7 @@ for easy math). How many times can I update this counter per second? Little&rsqu
 Law!
 </p>
 
-<aside id="org7300eed">
+<aside id="org2f0f313">
 <p>
 In a system where arrivals wait in a queue to be processed, Little&rsquo;s Law relates
 the average number of items in the system (L), the average arrival rate of items
@@ -307,7 +307,7 @@ this read heat and add more storage replicas:
 </p>
 
 
-<figure id="org28627d8">
+<figure id="org0ccc1cd">
 <img src="images/circle4.png" alt="circle4.png">
 
 </figure>
@@ -342,7 +342,7 @@ needs to read the current row to know what the new counter should be:
 </p>
 
 
-<figure id="org098ab2b">
+<figure id="org7c8dcb3">
 <img src="images/hotkeys-read-counter-concurrently.png" alt="hotkeys-read-counter-concurrently.png">
 
 </figure>
@@ -361,7 +361,7 @@ commits, while Bobby&rsquo;s transaction needs to retry.
 </p>
 
 
-<figure id="org1dade55">
+<figure id="orgc84f83f">
 <img src="images/hotkeys-write-counter-concurrently.png" alt="hotkeys-write-counter-concurrently.png">
 
 </figure>
