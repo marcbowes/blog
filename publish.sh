@@ -9,6 +9,7 @@
   (require 'ob-ditaa)
   (setq org-ditaa-jar-path "/opt/homebrew/Cellar/ditaa/0.11.0_1/libexec/ditaa-0.11.0-standalone.jar")
   (org-publish-all)
+  (+blog/validate "~/code/blog/generated/")
 )
 
 (run! "publish-blog" (cdr (member "--" argv)))

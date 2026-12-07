@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-22 Fri 18:08 -->
+<!-- 2026-05-23 Sat 10:52 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL scales to zero</title>
@@ -66,7 +66,7 @@ you&rsquo;re on the Free Tier.
 <div id="outline-container-org2f883c2" class="outline-3">
 <h3 id="org2f883c2">Scaling up, scaling down</h3>
 <div class="outline-text-3" id="text-org2f883c2">
-<aside id="orgc2bed1f">
+<aside id="org95096b0">
 <p>
 If you haven&rsquo;t already, I recommend reading my <a href="dsql-circle-of-life.html">Circle of Life</a> article to
 understand the overall DSQL architecture.
@@ -80,7 +80,7 @@ like this:
 </p>
 
 
-<figure id="orgfb59a42">
+<figure id="org3cecef5">
 <img src="images/one-connection.png" alt="one-connection.png">
 
 </figure>
@@ -91,7 +91,7 @@ processors (QPs):
 </p>
 
 
-<figure id="orgca1af97">
+<figure id="org5724b79">
 <img src="images/two-connections.png" alt="two-connections.png">
 
 </figure>
@@ -130,7 +130,7 @@ bunch of QPs that are <i>ready to go</i>. They&rsquo;re just sitting there, wait
 </p>
 
 
-<figure id="org5c74e8b">
+<figure id="orgfbe8cd3">
 <img src="images/qp-on-metal.png" alt="qp-on-metal.png">
 
 </figure>
@@ -141,7 +141,7 @@ box shows which QP was selected:
 </p>
 
 
-<figure id="orgea0f96b">
+<figure id="orgb1e0331">
 <img src="images/qp-on-metal-select.png" alt="qp-on-metal-select.png">
 
 </figure>
@@ -158,7 +158,7 @@ yellow that 2 QPs were chosen on the same machine:
 </p>
 
 
-<figure id="org7aea66f">
+<figure id="orgebcd04a">
 <img src="images/qp-on-metal-multi.png" alt="qp-on-metal-multi.png">
 
 </figure>
@@ -179,7 +179,7 @@ If we disconnect, the μVM is destroyed:
 </p>
 
 
-<figure id="orge7015f2">
+<figure id="org175bb7d">
 <img src="images/qp-on-metal-hangup.png" alt="qp-on-metal-hangup.png">
 
 </figure>
@@ -189,7 +189,7 @@ If we disconnect, the μVM is destroyed:
 </p>
 
 
-<figure id="org01dbd48">
+<figure id="orgf32baa0">
 <img src="images/qp-on-metal-refill.png" alt="qp-on-metal-refill.png">
 
 </figure>
@@ -203,7 +203,7 @@ If we&rsquo;ve hung up all our connections, what does our cluster look like?
 </p>
 
 
-<figure id="org3cecef5">
+<figure id="orgc9bf65a">
 <img src="images/no-connections.png" alt="no-connections.png">
 
 </figure>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-22 Fri 18:08 -->
+<!-- 2026-05-23 Sat 10:52 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>DSQL sucks at TPC-B</title>
@@ -186,7 +186,7 @@ aws dsql wait cluster-active --identifier 4aabugk53f6nrpbfogoziglici
 </pre>
 </div>
 
-<aside id="org79782e8">
+<aside id="org571b819">
 <p>
 Did you know that the AWS CLI supports <i>waiters</i>? Waiters are a feature found in
 most AWS SDKs and Tools that make it easier to wait for a resource to reach a
@@ -331,7 +331,7 @@ pgbench: detail: Query was: truncate <span class="org-keyword">table</span> pgbe
 </pre>
 </div>
 
-<aside id="orgd35c50a">
+<aside id="org21444a6">
 <p>
 As of our public release (about a month ago), DSQL doesn&rsquo;t support some features
 like <code>truncate</code>. <code>truncate</code> is one of those features that doesn&rsquo;t work out of
@@ -406,7 +406,7 @@ query ran:
 </pre>
 </div>
 
-<aside id="org25b1ab7">
+<aside id="org58c303b">
 <p>
 In DSQL, we limit transactions to a maximum of 3000 rows. There are some really
 good reasons for this, which I&rsquo;ll be describing in my series on the pros and
@@ -433,7 +433,7 @@ easy for you, did we?
 <h3 id="orgaf8c117">Chapter 3: Adding DSQL support to <code>pgbench</code></h3>
 <div class="outline-text-3" id="text-orgaf8c117">
 
-<figure id="org079aa20">
+<figure id="orgb27bc0a">
 <img src="https://imgs.xkcd.com/comics/is_it_worth_the_time.png" alt="is_it_worth_the_time.png">
 
 </figure>
@@ -463,7 +463,7 @@ There&rsquo;s an install link in the README, after which you should be able to u
 </pre>
 </div>
 
-<aside id="org81b41a2">
+<aside id="org321b197">
 <p>
 <code>pdsql</code> is literally the same thing as <code>psql --dsql</code>, which is the new flag I
 added. When this flag is set, <code>psql</code> will automatically generate tokens and
@@ -493,7 +493,7 @@ initialization incompatibilities. Here are all the changes I had to make:
 </ul></li>
 </ol>
 
-<aside id="orgbcf462d">
+<aside id="orgf959d20">
 <p>
 In this workload, partitions are used to improve performance of the workload. If
 you run <code>pgbench .. --initialize --scale 10</code>, then pgbench will automatically
@@ -747,7 +747,7 @@ we have an architecture that looks like this:
 </p>
 
 
-<figure id="org89ff4a8">
+<figure id="org56dc582">
 <img src="images/circle0.png" alt="circle0.png">
 
 </figure>
@@ -785,7 +785,7 @@ My client is about 2ms away from DSQL (check your own setup).
 Let&rsquo;s pretend we have about 500μs between QP and storage.
 </p>
 
-<aside id="org4eb2523">
+<aside id="orge94d9a5">
 <p>
 DSQL automatically routes traffic to nearby storage replicas to lower query
 latency. Latency may vary by AWS region, and you should not rely on the numbers
@@ -897,7 +897,7 @@ And finally, we commit. Let&rsquo;s use ~5ms for that. That brings us to about 1
 total.
 </p>
 
-<aside id="org733081e">
+<aside id="org0eb7799">
 <p>
 Commits need to be made durable in multiple Availability Zones. The latency for
 this operation will vary by AWS region.
@@ -1109,7 +1109,7 @@ Huzzah! DSQL is going brrrrr now. <b>6563 TPS</b>, and the 4 failures were simpl
 to the RNG picking the same account id.
 </p>
 
-<aside id="org14a7053">
+<aside id="orgdbff61c">
 <p>
 This variation of TPC-B is actually built into <code>pgbench</code> under the name
 &ldquo;simple-update&rdquo;. You can run it like this: <code>pgbench .. --builtin simple-update</code>.
