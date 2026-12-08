@@ -57,3 +57,4 @@ design choices. If you have topics you're interested in, please reach out.
 - [[file:dsql-pce.org][Aurora DSQL: Pushdown Compute Engine]]
 - [[file:dsql-coupler.org][Aurora DSQL: Meet Coupler]] /aka how CDC works/
 - [[file:dsql-adjudicator.org][Aurora DSQL: The Adjudicator]]
+- [[file:dsql-snapshots.org][Aurora DSQL: Snapshots]]

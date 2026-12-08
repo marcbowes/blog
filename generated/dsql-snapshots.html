@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-08 Tue 01:22 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aurora DSQL: Snapshots</title>
+<meta name="author" content="Marc Bowes" />
+<meta name="generator" content="Org Mode" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+</head>
+<body>
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-org42f8248" class="outline-2">
+<h2 id="org42f8248">Aurora DSQL: Snapshots</h2>
+<div class="outline-text-2" id="text-org42f8248">
+<p>
+In DSQL, transactions are recorded in the <i>journal</i>, which is approximately a
+write-ahead log (WAL) that ensures transactions are synchronously replicated
+across Availability Zones (or even AWS Regions in the case of a multi-Region
+cluster) before being acknowledged.
+</p>
+
+<p>
+In order to answer queries, DSQL storage subscribes to the journal, applying
+transactions continuously:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-rust"><code><span class="org-keyword">while</span> <span class="org-keyword">let</span> <span class="org-type">Some</span><span class="org-bracket">(</span><span class="org-variable-name">tx</span><span class="org-bracket">)</span> <span class="org-operator">=</span> <span class="org-variable-use">journal</span><span class="org-delimiter">.</span><span class="org-function-call">next</span><span class="org-bracket">()</span><span class="org-delimiter">.</span><span class="org-keyword">await</span> <span class="org-bracket">{</span>
+    <span class="org-keyword">for</span> <span class="org-variable-name">change</span> <span class="org-keyword">in</span> <span class="org-variable-use">tx</span><span class="org-delimiter">.</span><span class="org-property-use">changes</span> <span class="org-bracket">{</span>
+        <span class="org-keyword">self</span><span class="org-delimiter">.</span><span class="org-function-call">apply</span><span class="org-bracket">(</span><span class="org-variable-use">change</span><span class="org-bracket">)</span><span class="org-delimiter">;</span>
+    <span class="org-bracket">}</span>
+<span class="org-bracket">}</span>
+</code></pre>
+</div>
+
+<p>
+Transactions can have many changes, i.e. instructions that came from processing
+a SQL <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code> statement.
+</p>
+
+<p>
+In this design, the journal is responsible for <i>durability</i>, while storage is
+responsible for query <i>availability</i>. A new storage server (i.e. one with no
+state) could connect to the journal, stream every transaction, and then be able
+to serve queries.
+</p>
+
+<p>
+However, consider this transaction run in a loop:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><code><span class="org-keyword">UPDATE</span> my_table <span class="org-keyword">SET</span> my_counter = my_counter + 1;
+</code></pre>
+</div>
+
+<p>
+In this case, the journal will be a log of updating that one row over and over.
+While it would be <i>correct</i> to load a new server by applying the entire
+transaction log, it would also take longer than simply loading the latest value.
+</p>
+
+<p>
+In this article, we will take a look at how DSQL solves this problem using
+Snapshots. Snapshots are an internal building block in DSQL. They power some of
+the most critical features in DSQL, and I think the design is quite interesting.
+</p>
+</div>
+<div id="outline-container-org79e8e77" class="outline-3">
+<h3 id="org79e8e77">Keys</h3>
+<div class="outline-text-3" id="text-org79e8e77">
+<p>
+In PostgreSQL, each table is assigned an Object Identifier (<code>oid</code>) when it is
+created.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><code><span class="org-keyword">CREATE</span> <span class="org-keyword">TABLE</span> <span class="org-function-name">foo</span> (v TEXT <span class="org-keyword">PRIMARY</span> <span class="org-keyword">KEY</span>);
+<span class="org-keyword">CREATE</span> <span class="org-keyword">TABLE</span> <span class="org-function-name">bar</span> (v TEXT <span class="org-keyword">PRIMARY</span> <span class="org-keyword">KEY</span>);
+
+<span class="org-keyword">SELECT</span> c.oid, c.relname
+<span class="org-keyword">FROM</span> pg_class c
+<span class="org-keyword">JOIN</span> pg_namespace n <span class="org-keyword">ON</span> n.oid = c.relnamespace
+<span class="org-keyword">WHERE</span> c.relname <span class="org-keyword">IN</span> (<span class="org-string">'foo'</span>, <span class="org-string">'bar'</span>);
+<span class="org-comment-delimiter">--     </span><span class="org-comment">oid  | relname
+</span><span class="org-comment-delimiter">--   </span><span class="org-comment">-------+---------
+</span><span class="org-comment-delimiter">--    </span><span class="org-comment">36634 | foo
+</span><span class="org-comment-delimiter">--    </span><span class="org-comment">36641 | bar</span>
+</code></pre>
+</div>
+
+<p>
+Each row is fully identified by combining the <code>oid</code> of the table with the
+primary key of the row. Consider these three rows:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><code><span class="org-keyword">INSERT</span> <span class="org-keyword">INTO</span> foo <span class="org-keyword">VALUES</span> (<span class="org-string">'a'</span>);
+<span class="org-keyword">INSERT</span> <span class="org-keyword">INTO</span> bar <span class="org-keyword">VALUES</span> (<span class="org-string">'b'</span>), (<span class="org-string">'c'</span>);
+</code></pre>
+</div>
+
+<p>
+If foo and bar have the <code>oid</code> 36634 and 36641 respectively, then DSQL thinks of
+the above as:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-right">oid</th>
+<th scope="col" class="org-left">primary key</th>
+<th scope="col" class="org-left">full DSQL key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-right">36634</td>
+<td class="org-left">a</td>
+<td class="org-left">36634/a</td>
+</tr>
+
+<tr>
+<td class="org-right">36641</td>
+<td class="org-left">b</td>
+<td class="org-left">36641/b</td>
+</tr>
+
+<tr>
+<td class="org-right">36641</td>
+<td class="org-left">c</td>
+<td class="org-left">36641/c</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+These keys are sorted (in the above order) and live on an infinite keyspace.
+Thus, a DSQL cluster with 100 tables each containing 100 rows has a total of
+10,000 customer key-values plus additional key-values for the catalog.
+</p>
+
+<p>
+There is nothing special about using the PostgreSQL <code>oid</code> as the key prefix.
+They&rsquo;re just convenient. If a table is dropped and recreated with the same name,
+it gets a different <code>oid</code>, and thus all tuples inserted into the new table are
+new keys (which is correct). Similarly, updating the same row (including
+deleting and re-inserting it) maps to the same key, which is also correct:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><code><span class="org-keyword">CREATE</span> <span class="org-keyword">TABLE</span> <span class="org-function-name">baz</span> (id BIGINT <span class="org-keyword">PRIMARY</span> <span class="org-keyword">KEY</span>, version <span class="org-type">INT</span>);
+<span class="org-comment-delimiter">-- </span><span class="org-comment">oid 36648
+</span>
+<span class="org-keyword">INSERT</span> <span class="org-keyword">INTO</span> baz <span class="org-keyword">VALUES</span> (1, 0);
+<span class="org-keyword">UPDATE</span> baz <span class="org-keyword">SET</span> version = version + 1;
+
+<span class="org-keyword">SELECT</span> * <span class="org-keyword">FROM</span> baz;
+<span class="org-comment-delimiter">--      </span><span class="org-comment">id | version
+</span><span class="org-comment-delimiter">--     </span><span class="org-comment">----+---------
+</span><span class="org-comment-delimiter">--       </span><span class="org-comment">1 |       1
+</span><span class="org-comment-delimiter">--     </span><span class="org-comment">(1 row)</span>
+</code></pre>
+</div>
+
+<p>
+In the above case, you can think about the SQL operation as being equivalent to
+these key-value operations. Note that <code>36648/1</code> is the <code>$oid/$primary_key</code> of
+the single row in the <code>baz</code> table.
+</p>
+
+<ol class="org-ol">
+<li>insert <code>36648/1 → (1, 0)</code></li>
+<li>update <code>36648/1 → (1, 1)</code></li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgc2e60d1" class="outline-3">
+<h3 id="orgc2e60d1">Log Sequence Numbers and journal deltas</h3>
+<div class="outline-text-3" id="text-orgc2e60d1">
+<p>
+Each transaction contains one or more commands, plus additional metadata such as
+the Log Sequence Number (LSN). In DSQL, LSNs are <code>u128</code> values that come from
+our clocks. For the purpose of this post, we&rsquo;ll use a dense, monotonic LSN
+system because that&rsquo;s going to be easier to read than wider 128 bit values.
+</p>
+
+<p>
+Thus, the above commands are more accurately represented as:
+</p>
+
+<ol class="org-ol">
+<li>insert <code>36648/1 → (1, 0) @ LSN:1</code></li>
+<li>update <code>36648/1 → (1, 1) @ LSN:2</code></li>
+</ol>
+
+<p>
+If a single transaction updated two different rows, then the LSN for that
+transaction would be duplicated in the key-value command view:
+</p>
+
+<ol class="org-ol">
+<li>insert <code>36648/2 → (2, 0) @ LSN:3</code></li>
+<li>insert <code>36648/3 → (3, 0) @ LSN:3</code></li>
+</ol>
+
+<p>
+As transactions are recorded in the journal, these commands stream out to live
+subscribers. In addition, a background process will periodically upload these
+&ldquo;journal deltas&rdquo; (individual key-value changes) to S3. For the purpose of
+discussion, consider flushing every 3 transactions:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-right">lsn</th>
+<th scope="col" class="org-left">op</th>
+<th scope="col" class="org-left">key</th>
+<th scope="col" class="org-left">value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-right">1</td>
+<td class="org-left">I</td>
+<td class="org-left">36648/1</td>
+<td class="org-left">(1, 0)</td>
+</tr>
+
+<tr>
+<td class="org-right">2</td>
+<td class="org-left">U</td>
+<td class="org-left">36648/1</td>
+<td class="org-left">(1, 1)</td>
+</tr>
+
+<tr>
+<td class="org-right">3</td>
+<td class="org-left">I</td>
+<td class="org-left">36648/2</td>
+<td class="org-left">(2, 0)</td>
+</tr>
+
+<tr>
+<td class="org-right">3</td>
+<td class="org-left">I</td>
+<td class="org-left">36648/3</td>
+<td class="org-left">(3, 0)</td>
+</tr>
+</tbody>
+<tbody>
+<tr>
+<td class="org-right">4</td>
+<td class="org-left">U</td>
+<td class="org-left">36648/1</td>
+<td class="org-left">(1, 2)</td>
+</tr>
+
+<tr>
+<td class="org-right">5</td>
+<td class="org-left">U</td>
+<td class="org-left">36648/2</td>
+<td class="org-left">(2, 1)</td>
+</tr>
+
+<tr>
+<td class="org-right">6</td>
+<td class="org-left">U</td>
+<td class="org-left">36648/3</td>
+<td class="org-left">(3, 1)</td>
+</tr>
+</tbody>
+<tbody>
+<tr>
+<td class="org-right">7</td>
+<td class="org-left">U</td>
+<td class="org-left">36648/1</td>
+<td class="org-left">(1, 3)</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+In the above table, DSQL would have created two files in S3 for transactions in
+the (LSN) range <code>[1, 3]</code> and <code>[4, 6]</code>. The transaction at LSN 7 is not yet in S3
+(but it is still made durable by the journal).
+</p>
+</div>
+</div>
+<div id="outline-container-org400e8ff" class="outline-3">
+<h3 id="org400e8ff">Incremental snapshots</h3>
+<div class="outline-text-3" id="text-org400e8ff">
+<p>
+In the above example, we have a total of three tuples. The latest state as of
+LSN 7 looks like:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-right">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-right">id</th>
+<th scope="col" class="org-right">version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-right">1</td>
+<td class="org-right">3</td>
+</tr>
+
+<tr>
+<td class="org-right">2</td>
+<td class="org-right">1</td>
+</tr>
+
+<tr>
+<td class="org-right">3</td>
+<td class="org-right">1</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+To compute this state, a subscriber must stream all 7 deltas, despite there
+being only 3 total rows.
+</p>
+
+<p>
+DSQL has an internal service called <i>Snapper</i> that is responsible for compacting
+away these redundant updates. For the purpose of discussion, let&rsquo;s pretend
+Snapper&rsquo;s policy is to run compaction every time a batch of deltas is uploaded.
+</p>
+
+<aside id="org71b8fe3">
+<p>
+Snapper operates entirely off journal deltas, and so does not know about LSN 7
+yet.
+</p>
+</aside>
+
+<p>
+When the first batch is uploaded, Snapper will produce an incremental snapshot
+that &ldquo;removes&rdquo; a single delta:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-right">lsn</th>
+<th scope="col" class="org-left">key</th>
+<th scope="col" class="org-left">value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-right">2</td>
+<td class="org-left">36648/1</td>
+<td class="org-left">(1, 1)</td>
+</tr>
+
+<tr>
+<td class="org-right">3</td>
+<td class="org-left">36648/2</td>
+<td class="org-left">(2, 0)</td>
+</tr>
+
+<tr>
+<td class="org-right">3</td>
+<td class="org-left">36648/3</td>
+<td class="org-left">(3, 0)</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+The code to produce an incremental snapshot is incredibly simple. Pick any
+ordered data structure and keep only the latest version, then emit the tuples in
+key-order. The following code uses CSV as the output format for simplicity.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-rust"><code><span class="org-keyword">let</span> <span class="org-keyword">mut</span> <span class="org-variable-name">incremental</span> <span class="org-operator">=</span> <span class="org-type">BTreeMap</span><span class="org-delimiter">::</span><span class="org-function-call">new</span><span class="org-bracket">()</span><span class="org-delimiter">;</span>
+
+<span class="org-comment">// Important: the deltas are ordered by LSN from oldest to newest</span>
+<span class="org-keyword">for</span> <span class="org-bracket">(</span><span class="org-variable-name">key</span><span class="org-delimiter">,</span> <span class="org-variable-name">value</span><span class="org-delimiter">,</span> <span class="org-variable-name">lsn</span><span class="org-bracket">)</span> <span class="org-keyword">in</span> deltas <span class="org-bracket">{</span>
+    <span class="org-variable-use">incremental</span><span class="org-delimiter">.</span><span class="org-function-call">insert</span><span class="org-bracket">(</span><span class="org-variable-use">key</span><span class="org-delimiter">,</span> <span class="org-bracket">(</span><span class="org-variable-use">value</span><span class="org-delimiter">,</span> <span class="org-variable-use">lsn</span><span class="org-bracket">))</span><span class="org-delimiter">;</span>
+<span class="org-bracket">}</span>
+
+<span class="org-keyword">let</span> <span class="org-keyword">mut</span> <span class="org-variable-name">writer</span> <span class="org-operator">=</span> <span class="org-constant">csv</span><span class="org-delimiter">::</span><span class="org-type">Writer</span><span class="org-delimiter">::</span><span class="org-function-call">from_path</span><span class="org-bracket">(</span><span class="org-string">"incrementals/1-3.csv"</span><span class="org-bracket">)</span><span class="org-operator">?</span><span class="org-delimiter">;</span>
+
+<span class="org-keyword">for</span> <span class="org-bracket">(</span><span class="org-variable-name">key</span><span class="org-delimiter">,</span> <span class="org-bracket">(</span><span class="org-variable-name">value</span><span class="org-delimiter">,</span> <span class="org-variable-name">lsn</span><span class="org-bracket">))</span> <span class="org-keyword">in</span> incremental <span class="org-bracket">{</span>
+    <span class="org-variable-use">writer</span><span class="org-delimiter">.</span><span class="org-function-call">write_record</span><span class="org-bracket">(</span><span class="org-variable-use">key</span><span class="org-delimiter">,</span> <span class="org-variable-use">value</span><span class="org-delimiter">,</span> <span class="org-variable-use">lsn</span><span class="org-bracket">)</span><span class="org-delimiter">;</span>
+<span class="org-bracket">}</span>
+</code></pre>
+</div>
+
+<p>
+After Snapper runs, S3 will contain the following state:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+
+<col  class="org-right">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">S3 Key</th>
+<th scope="col" class="org-left">Contents</th>
+<th scope="col" class="org-right">Rows in CSV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">deltas/1-3.csv</td>
+<td class="org-left">Everything for transactions 1-3</td>
+<td class="org-right">4</td>
+</tr>
+
+<tr>
+<td class="org-left">incrementals/1-3.csv</td>
+<td class="org-left">Only the latest value per key in the range 1-3</td>
+<td class="org-right">3</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+Another way to think about incrementals is they <i>summarize</i> the time range. The
+second batch has no opportunities for compaction since all three keys were
+updated. That is, within the range 4-6, the summary of updates is the same as
+the list of updates.
+</p>
+
+<p>
+With this system in place, a new storage server could first load the
+incrementals 1-3 from S3, then the deltas 4-6 from S3, then the latest
+transaction 7 from the journal, saving a whopping total of <b>one</b> redundant row.
+</p>
+</div>
+</div>
+<div id="outline-container-orgde69d77" class="outline-3">
+<h3 id="orgde69d77">Interlude: Reality check</h3>
+<div class="outline-text-3" id="text-orgde69d77">
+<p>
+As a reminder, we&rsquo;re using a simplified design in this article for the purpose
+of explanation. DSQL doesn&rsquo;t flush deltas every third transaction to S3 (that
+would be expensive in terms of S3 API requests), nor does it compact on every
+batch upload. Instead, DSQL has a <i>policy</i> that is designed to minimize charges
+while maximizing the benefits of compaction. A workload that is entirely new
+keys does not benefit from compaction, while a workload that is updating the
+same rows over and over does benefit from compaction.
+</p>
+
+<p>
+Another consideration is Multi-Version Concurrency Control (MVCC). DSQL provides
+something akin to (but better than) PostgreSQL&rsquo;s Repeatable Read isolation level.
+Because of this, a storage server that comes online must contain enough history
+to serve queries running &ldquo;as of&rdquo; an older LSN. Consider a simple rule which is
+to keep enough history to serve the last 10 transactions. In this case, a new
+server <i>must not</i> use the incremental snapshot for 1-3, since that would mean it
+could not serve a read of <code>36648/1</code> as of LSN 1.
+</p>
+
+<p>
+Interlude over. Let&rsquo;s go back to our simple model, so we can focus on
+understanding the building blocks.
+</p>
+</div>
+</div>
+<div id="outline-container-org2d6f646" class="outline-3">
+<h3 id="org2d6f646">Full snapshots</h3>
+<div class="outline-text-3" id="text-org2d6f646">
+<p>
+Incremental snapshots summarize a range of transactions by removing older tuple
+versions. The same technique can be applied across incremental snapshots to
+produce a full snapshot. The full snapshot as of LSN 6 is:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-right">
+
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-right">lsn</th>
+<th scope="col" class="org-left">key</th>
+<th scope="col" class="org-left">value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-right">4</td>
+<td class="org-left">36648/1</td>
+<td class="org-left">(1, 2)</td>
+</tr>
+
+<tr>
+<td class="org-right">5</td>
+<td class="org-left">36648/2</td>
+<td class="org-left">(2, 1)</td>
+</tr>
+
+<tr>
+<td class="org-right">6</td>
+<td class="org-left">36648/3</td>
+<td class="org-left">(3, 1)</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+To produce a full snapshot, the exact same code as shown earlier can be used,
+except that it takes incremental snapshots as input rather than deltas.
+</p>
+
+<p>
+To bring a new server online, the loader will:
+</p>
+
+<ol class="org-ol">
+<li>Find the latest full snapshot. There&rsquo;s usually at least one, which is the
+initial snapshot that contains the standard catalog.</li>
+<li>Find and load all the incrementals after the LSN of that full snapshot.</li>
+<li>Top up with deltas.</li>
+</ol>
+</div>
+</div>
+<div id="outline-container-orgf013220" class="outline-3">
+<h3 id="orgf013220">Chunking</h3>
+<div class="outline-text-3" id="text-orgf013220">
+<p>
+To support virtually unlimited scale, DSQL will record transactions across a
+number of physical journals. Within a window of 15 minutes, there may be
+millions of transactions. Journal delta files are organized by LSN (the files
+contain data in increasing LSN) while incremental and full snapshots are
+organized by key-order. Thus, with O(1 million) transactions, a 15 minute delta
+file would contain 1 million entries, while the incremental that summarized that
+15 minute window would contain between 1 and 1 million entries, depending on
+whether the transactions were mostly new keys, or updating existing keys.
+</p>
+
+<p>
+To make this easier to manage, DSQL breaks up each of the three kinds of files
+by key. Imagine the baz table has 1M rows with ids in the range 0-1M, and our
+transactions are randomly bumping the version of each of those rows. In this
+case, a 15 minute window might be represented in S3 with the following deltas:
+</p>
+
+<table>
+
+
+<colgroup>
+<col  class="org-left">
+
+<col  class="org-left">
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">S3 Key</th>
+<th scope="col" class="org-left">Rows in CSV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">deltas/1-15/0-250000.csv</td>
+<td class="org-left">250,000</td>
+</tr>
+
+<tr>
+<td class="org-left">deltas/1-15/250000-500000.csv</td>
+<td class="org-left">250,000</td>
+</tr>
+
+<tr>
+<td class="org-left">deltas/1-15/500000-750000.csv</td>
+<td class="org-left">250,000</td>
+</tr>
+
+<tr>
+<td class="org-left">deltas/1-15/750000-1000000.csv</td>
+<td class="org-left">250,000</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+<i>Note that I&rsquo;ve chosen 1-15 for brevity&rsquo;s sake. You can squint and pretend
+they&rsquo;re full <code>u128</code> values that encode a time range of 15 minutes.</i>
+</p>
+
+<p>
+In the above example, I&rsquo;ve picked an id-based chunking strategy. One thing that
+should immediately jump out at you is the utility this provides. Imagine you
+only care about the row with id 3. In this case, you can simply process the
+first file only and ignore the other ones.
+</p>
+
+<p>
+Of course, any chunking strategy can provide that same benefit by simply
+recording the bounds of what the chunk stores. DSQL uses a <i>size</i> based chunking
+strategy (of about 20 MiB). We&rsquo;ve found this to be a nice balance for our use
+case.
+</p>
+
+<p>
+Chunking applies to both incrementals and fulls. Because DSQL chunks by size,
+the boundaries will vary. In the above example, the most ridiculous case would
+be one where each (delta) chunk only affected a single row, and so the
+incremental for that range might be a single file that only contains 4 tuple
+versions.
+</p>
+
+<p>
+With chunks, DSQL can cheaply build storage servers of arbitrary key ranges.
+Consider building a storage server that only contains keys 0-10, with a chunking
+strategy that contains 1000 keys at a time. In this case, the first chunk that
+is loaded will contain 990 tuple versions that aren&rsquo;t needed. The loader can
+simply skip keys &gt;10. Furthermore, because incremental and full snapshots are
+sorted by key, a loader can stop streaming the snapshot (from S3) once it is out of
+range. The worst case is one where only key 999 is needed. In this case, the
+loader must download 1 full chunk (covering 0-1000) and skip over the majority
+of the file. By keeping chunks small, the worst case is mitigated. Storage
+servers are typically quite large (many GiB), and so consume many chunks,
+loading the majority of tuple versions in each chunk, making this design quite
+efficient on average.
+</p>
+</div>
+</div>
+<div id="outline-container-orgd490b68" class="outline-3">
+<h3 id="orgd490b68">Interlude 2: Superpowers</h3>
+<div class="outline-text-3" id="text-orgd490b68">
+<p>
+This ability to offer arbitrary ranges is a superpower for DSQL, as it allows
+DSQL to address operational problems in novel ways. For example, DSQL does not
+pick a fixed storage server size.
+</p>
+
+<p>
+Consider a more traditional sharded design, where shards are 100GiB. A storage
+server fails, reducing query capacity, potentially causing an outage. In this
+case, a replacement server must be brought online quickly. Loading 100GiB of
+data may take 15 minutes or longer, depending on the load rate. Availability can
+be mitigated by running with <i>active redundancy</i>, but there are many other cases
+where you want to bring new capacity online quickly, such as needing to scale
+to meet a surge in traffic.
+</p>
+
+<p>
+This problem can be solved by keeping shards small, since smaller shards take
+less time to load, or by asking customers to manage the problem themselves (paying
+for active redundancy, or turning scaling knobs themselves).
+</p>
+
+<p>
+DSQL&rsquo;s design completely sidesteps this problem. Storage servers are
+always strongly consistent, without any coordination. This is achieved through our
+time-based MVCC system. This means any server can answer any query provided it:
+</p>
+
+<ol class="org-ol">
+<li>Is available to the client</li>
+<li>Contains data in the requested range</li>
+</ol>
+
+<p>
+Thus, if DSQL selected a 100GiB partition size and then needed to scale quickly,
+it could bring new partitions online with only 1GiB of data (requiring 100 more
+partitions). Less data, less time, faster scaling. DSQL currently has a minimum
+partition size of around 1MiB (that&rsquo;s not a typo). These new partitions come
+online autonomously, directly from S3, and the old one can continue to exist for
+as long as we&rsquo;d like.
+</p>
+
+<p>
+The ability to dynamically reconfigure the system in response to usage is
+incredible. There simply isn&rsquo;t a need to make any one decision <i>now</i> to address
+an unknown problem <i>later</i>. This is (part of) why DSQL doesn&rsquo;t require that
+customers define a shard key in their schema, or pick the number of shards
+required for their workload, or pick the number of instances or instance types
+required to run their workload.
+</p>
+
+<p>
+I plan on sharing more information about how exactly DSQL scales and operates
+the fleet in a future article. For now, I just wanted to connect the design
+of Snapshots to what it enables for scaling.
+</p>
+</div>
+</div>
+<div id="outline-container-org9284e52" class="outline-3">
+<h3 id="org9284e52">Backup Restore</h3>
+<div class="outline-text-3" id="text-org9284e52">
+<p>
+DSQL integrates with AWS Backup. This integration works by copying snapshots
+directly from DSQL&rsquo;s internal storage to the AWS Backup service when a Backup is
+initiated, then back to DSQL when a Restore is initiated.
+</p>
+
+<p>
+When a backup is initiated, DSQL computes the LSN of the Backup which is simply
+the latest LSN as of the time of the API request. Then, DSQL copies the latest
+full snapshot, any incrementals on top of that, and then finally the latest
+deltas up to the requested LSN (stopping there, since there may be new
+transactions since the request was initiated).
+</p>
+
+<p>
+Taking a Backup does not (and can not) impact the cluster being backed up, since
+the backup is literally not touching the query processors, journals, or storage
+servers. Yay for S3.
+</p>
+
+<p>
+Once in AWS Backup (AWSB), customers can use the features of AWSB such as
+copying Backups to other AWS Regions, or using Vault Lock, and so on. Backups
+are a full external copy, which is often required for regulatory purposes.
+</p>
+
+<p>
+Restores create new clusters by copying the data back into DSQL. To the DSQL
+control plane, this looks nearly identical to an
+availability event where 100% of a cluster&rsquo;s infrastructure has failed and must
+be recreated.
+</p>
+
+<p>
+This is nice for two reasons. First, exercise. Because DSQL treats node failure,
+read scaling, and storage write scaling the same, we have a single battle tested
+path that is being exercised all the time. That gives us a lot of confidence that
+Restore is actually going to work when you need it to. Of course, we also have
+specific release and canary testing for Backup Restore, but we like the extra
+confidence of a single path that&rsquo;s being run all the time.
+</p>
+
+<p>
+The second reason is Restore performance. A multi-terabyte cluster doesn&rsquo;t need
+to load in a single server. It can run in parallel across many hosts. This
+provides sub-linear Restore times.
+</p>
+</div>
+</div>
+<div id="outline-container-org4d88231" class="outline-3">
+<h3 id="org4d88231">Point-in-time Recovery</h3>
+<div class="outline-text-3" id="text-org4d88231">
+<p>
+Once an incremental has processed a range of deltas, the deltas are redundant
+and can be deleted. Similarly, full snapshots make incrementals redundant. Of
+course, once a new full is generated, older fulls can also be deleted. However,
+there are several cases where DSQL must retain deltas to provide certain
+functionality.
+</p>
+
+<p>
+One example, which we&rsquo;ve already seen, is MVCC visibility. At the time of
+writing, DSQL allows transactions to run for up to 5 minutes. This means at
+least the latest 5 minutes of deltas must be retained. A new server will only
+load incrementals up until 5 minutes ago, after which it will load deltas, so
+that it can always answer queries for older transactions.
+</p>
+
+<p>
+<b>Point-in-time Recovery</b> (PITR) is another case where DSQL must retain older
+transactions. PITR allows customers to set a retention window, which tells
+Snapper to hold onto older snapshots. This allows for PITR to any LSN within the
+retention window. The mechanism is nearly identical, except that the load path
+must not load past the restore point:
+</p>
+
+<ol class="org-ol">
+<li>Find the latest full snapshot <i>before the restore point</i></li>
+<li>Load any incrementals after that snapshot <i>but before the restore point</i></li>
+<li>Load deltas <i>up to the restore point</i></li>
+</ol>
+
+<p>
+Unlike Backup Restore, PITR has no &ldquo;backup&rdquo; phase. A new cluster can be created
+at <i>any</i> transaction within the retention window. Like Backup Restore, PITR has
+no ongoing performance cost.
+</p>
+
+<p>
+A PITR restore does not need to copy the data back into DSQL from an AWSB Vault.
+Instead, Snapper has the ability to &ldquo;fork&rdquo; a cluster at a moment in time. This
+means precisely no data is copied. The new cluster is simply built at a moment
+in time, and then proceeds to write its own new deltas, incrementals, and fulls
+as it runs its own transactions.
+</p>
+
+<p>
+<i>Note: PITR will be Generally Available in the next few weeks.</i>
+</p>
+</div>
+</div>
+<div id="outline-container-orgdcf868c" class="outline-3">
+<h3 id="orgdcf868c">DDL</h3>
+<div class="outline-text-3" id="text-orgdcf868c">
+<p>
+Snapshots also power DDL (schema changes). Consider building a unique index on a
+table that is receiving a large number of new writes:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><code><span class="org-keyword">CREATE</span> <span class="org-keyword">UNIQUE</span> INDEX my_index_name <span class="org-keyword">ON</span> my_table (my_column);
+</code></pre>
+</div>
+
+<p>
+In PostgreSQL, this is implemented by blocking all writes on the table, then
+going row-by-row to build the mappings from indexed value to row id. If the
+table is large, that will take a while and all those other writes will queue up
+and potentially fail.
+</p>
+
+<p>
+In DSQL, all DDL is non-blocking:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><code><span class="org-keyword">CREATE</span> <span class="org-keyword">UNIQUE</span> INDEX ASYNC my_index_name <span class="org-keyword">ON</span> my_table (my_column);
+</code></pre>
+</div>
+
+<p>
+This returns a job id, which you can then await:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><code><span class="org-keyword">CALL</span> sys.wait_for_job(<span class="org-string">'my_job_id'</span>);
+<span class="org-comment-delimiter">-- </span><span class="org-comment">or: SELECT * FROM sys.jobs</span>
+</code></pre>
+</div>
+
+<p>
+Asynchronous builds need to deal with the existing data as well as the new
+incoming data. First, DSQL will start to incrementally maintain the new index.
+For example, when you insert this record:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sql"><code><span class="org-keyword">INSERT</span> <span class="org-keyword">INTO</span> my_table (id, my_column) <span class="org-keyword">VALUES</span> (1, 100);
+</code></pre>
+</div>
+
+<p>
+DSQL will actually create two tuple versions:
+</p>
+
+<ol class="org-ol">
+<li>insert <code>$table_oid/1 → (1, 100)</code></li>
+<li>insert <code>$index_oid/100 → (1)</code></li>
+</ol>
+
+<p>
+The index gets its own <code>oid</code>, and the mapping from the indexed value (100) to
+the primary key (1) is stored as a new key-value.
+</p>
+
+<p>
+This maintenance starts <i>immediately</i> upon initiating the index build. Or, put
+another way, it starts after the LSN that initiated the build. This is
+important, because it creates a known point on the transaction timeline where
+maintenance has started.
+</p>
+
+<p>
+DSQL then uses the snapshot system to materialize the table as of the start of
+the build, and produces the index mappings for each tuple that already existed.
+The result of this process is a <i>new full snapshot</i> that can be inserted back
+into S3 as if it existed all along. This step is known as backfill.
+</p>
+
+<p>
+For unique indexes (and some other cases), DSQL will need to fully validate the
+index before completing the build. This is quite easy to do, since backfill
+produces its mappings in key order. Two rows with the same indexed value produce
+the same index key, so a duplicate shows up as two neighbouring mappings with
+the same key but different primary keys. That means each chunk can be checked
+cheaply, with minimal memory:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-rust"><code><span class="org-keyword">let</span> <span class="org-keyword">mut</span> <span class="org-variable-name">prev</span><span class="org-delimiter">:</span> <span class="org-type">Option</span><span class="org-operator">&lt;</span><span class="org-bracket">(</span><span class="org-type">Key</span><span class="org-delimiter">,</span> <span class="org-type">PrimaryKey</span><span class="org-bracket">)</span><span class="org-operator">&gt;</span> <span class="org-operator">=</span> <span class="org-type">None</span><span class="org-delimiter">;</span>
+
+<span class="org-keyword">for</span> <span class="org-bracket">(</span><span class="org-variable-name">key</span><span class="org-delimiter">,</span> <span class="org-variable-name">pk</span><span class="org-bracket">)</span> <span class="org-keyword">in</span> backfill_chunk <span class="org-bracket">{</span>
+    <span class="org-keyword">if</span> <span class="org-keyword">let</span> <span class="org-type">Some</span><span class="org-bracket">((</span><span class="org-variable-name">prev_key</span><span class="org-delimiter">,</span> <span class="org-variable-name">prev_pk</span><span class="org-bracket">))</span> <span class="org-operator">=</span> <span class="org-operator">&amp;</span><span class="org-variable-use">prev</span> <span class="org-bracket">{</span>
+        <span class="org-keyword">if</span> <span class="org-operator">*</span><span class="org-variable-use">prev_key</span> <span class="org-operator">==</span> <span class="org-variable-use">key</span> <span class="org-operator">&amp;&amp;</span> <span class="org-operator">*</span><span class="org-variable-use">prev_pk</span> <span class="org-operator">!=</span> <span class="org-variable-use">pk</span> <span class="org-bracket">{</span>
+            <span class="org-preprocessor">bail</span><span class="org-operator">!</span><span class="org-bracket">(</span><span class="org-string">"duplicate key value violates unique constraint"</span><span class="org-bracket">)</span><span class="org-delimiter">;</span>
+        <span class="org-bracket">}</span>
+    <span class="org-bracket">}</span>
+    <span class="org-variable-name">prev</span> <span class="org-operator">=</span> <span class="org-type">Some</span><span class="org-bracket">((</span><span class="org-variable-use">key</span><span class="org-delimiter">,</span> <span class="org-variable-use">pk</span><span class="org-bracket">))</span><span class="org-delimiter">;</span>
+<span class="org-bracket">}</span>
+</code></pre>
+</div>
+
+<aside id="orgf3457d0">
+<p>
+There&rsquo;s a bit more going on with completing a build, as the maintenance records
+also have to be checked.
+</p>
+</aside>
+
+<p>
+This system has several advantages. As with Backups, DDL changes built this way
+simply cannot have a performance impact, as the backfill runs directly against
+S3 using a separate fleet. So, there&rsquo;s never a case where the backfill can
+consume your existing query capacity.
+</p>
+
+<p>
+The second key advantage is speed. Backfill can run in parallel, each worker can
+process a range of chunks, then merge-sort their mappings together. This allows
+DSQL to quickly build indexes even over very large tables.
+</p>
+
+<p>
+DSQL&rsquo;s first DDL system did not work like this. Instead, the backfill phase ran
+on special query processors, queried storage for existing rows, and wrote the
+new index back into the journal. This was expedient, but required that we rate
+limit builds to avoid causing impact. We&rsquo;re currently in the process of shifting
+over to the new system, and are incredibly excited by the numbers we&rsquo;re seeing.
+</p>
+</div>
+</div>
+<div id="outline-container-orgb2d6781" class="outline-3">
+<h3 id="orgb2d6781">Summary</h3>
+<div class="outline-text-3" id="text-orgb2d6781">
+<p>
+Snapshots are a critical building block in DSQL. Snapshots compact away older
+tuple versions, improving both cost and performance.
+</p>
+
+<p>
+Snapper is an internal service in DSQL, and is continuously building incremental
+and full snapshots, with policies designed to balance cost (running compaction
+all the time is expensive) and performance (not running compaction slows down
+loads).
+</p>
+
+<p>
+Snapper runs on its own dedicated fleet and operates entirely out of S3, making
+it impossible for operations like taking a Backup or scaling out read capacity
+to cause any performance impact.
+</p>
+
+<p>
+Snapper has special rules for data retention, and sophisticated APIs like fork
+to enable fast and cheap operations like PITR.
+</p>
+
+<p>
+Snapshots are much (much) more complicated and widely used than I&rsquo;ve had time to
+explain in this article. For example, I didn&rsquo;t touch on how encryption,
+checksums or CDC (DSQL streams) work. Or how we take advantage of S3 APIs to
+reduce cost and coordination.
+</p>
+
+<p>
+We&rsquo;re extremely happy with this design. The core ideas are simple, with most
+people able to understand them quickly. The Snapper APIs are simple, allowing
+for powerful features to be built with little opportunity for misuse. Under the
+covers, Snapper is quite intricate. This is encapsulation at its best.
+</p>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>

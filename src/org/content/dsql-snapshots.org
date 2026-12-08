@@ -1,0 +1,551 @@
+#+title: Aurora DSQL: Snapshots
+#+setupfile: ../templates/level0.org
+#+date: <2026-12-07 Mon>
+#+options: ^:{}
+
+* Aurora DSQL: Snapshots
+
+In DSQL, transactions are recorded in the /journal/, which is approximately a
+write-ahead log (WAL) that ensures transactions are synchronously replicated
+across Availability Zones (or even AWS Regions in the case of a multi-Region
+cluster) before being acknowledged.
+
+In order to answer queries, DSQL storage subscribes to the journal, applying
+transactions continuously:
+
+#+begin_src rust
+while let Some(tx) = journal.next().await {
+    for change in tx.changes {
+        self.apply(change);
+    }
+}
+#+end_src
+
+Transactions can have many changes, i.e. instructions that came from processing
+a SQL =INSERT=, =UPDATE= or =DELETE= statement.
+
+In this design, the journal is responsible for /durability/, while storage is
+responsible for query /availability/. A new storage server (i.e. one with no
+state) could connect to the journal, stream every transaction, and then be able
+to serve queries.
+
+However, consider this transaction run in a loop:
+
+#+begin_src sql
+UPDATE my_table SET my_counter = my_counter + 1;
+#+end_src
+
+In this case, the journal will be a log of updating that one row over and over.
+While it would be /correct/ to load a new server by applying the entire
+transaction log, it would also take longer than simply loading the latest value.
+
+In this article, we will take a look at how DSQL solves this problem using
+Snapshots. Snapshots are an internal building block in DSQL. They power some of
+the most critical features in DSQL, and I think the design is quite interesting.
+
+** Keys
+
+In PostgreSQL, each table is assigned an Object Identifier (=oid=) when it is
+created.
+
+#+begin_src sql
+CREATE TABLE foo (v TEXT PRIMARY KEY);
+CREATE TABLE bar (v TEXT PRIMARY KEY);
+
+SELECT c.oid, c.relname
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relname IN ('foo', 'bar');
+--     oid  | relname
+--   -------+---------
+--    36634 | foo
+--    36641 | bar
+#+end_src
+
+Each row is fully identified by combining the =oid= of the table with the
+primary key of the row. Consider these three rows:
+
+#+begin_src sql
+INSERT INTO foo VALUES ('a');
+INSERT INTO bar VALUES ('b'), ('c');
+#+end_src
+
+If foo and bar have the =oid= 36634 and 36641 respectively, then DSQL thinks of
+the above as:
+
+|   oid | primary key | full DSQL key |
+|-------+-------------+---------------|
+| 36634 | a           | 36634/a       |
+| 36641 | b           | 36641/b       |
+| 36641 | c           | 36641/c       |
+
+These keys are sorted (in the above order) and live on an infinite keyspace.
+Thus, a DSQL cluster with 100 tables each containing 100 rows has a total of
+10,000 customer key-values plus additional key-values for the catalog.
+
+There is nothing special about using the PostgreSQL =oid= as the key prefix.
+They're just convenient. If a table is dropped and recreated with the same name,
+it gets a different =oid=, and thus all tuples inserted into the new table are
+new keys (which is correct). Similarly, updating the same row (including
+deleting and re-inserting it) maps to the same key, which is also correct:
+
+#+begin_src sql
+CREATE TABLE baz (id BIGINT PRIMARY KEY, version INT);
+-- oid 36648
+
+INSERT INTO baz VALUES (1, 0);
+UPDATE baz SET version = version + 1;
+
+SELECT * FROM baz;
+--      id | version
+--     ----+---------
+--       1 |       1
+--     (1 row)
+#+end_src
+
+In the above case, you can think about the SQL operation as being equivalent to
+these key-value operations. Note that =36648/1= is the =$oid/$primary_key= of
+the single row in the =baz= table.
+
+1. insert =36648/1 → (1, 0)=
+2. update =36648/1 → (1, 1)=
+
+** Log Sequence Numbers and journal deltas
+
+Each transaction contains one or more commands, plus additional metadata such as
+the Log Sequence Number (LSN). In DSQL, LSNs are =u128= values that come from
+our clocks. For the purpose of this post, we'll use a dense, monotonic LSN
+system because that's going to be easier to read than wider 128 bit values.
+
+Thus, the above commands are more accurately represented as:
+
+1. insert =36648/1 → (1, 0) @ LSN:1=
+2. update =36648/1 → (1, 1) @ LSN:2=
+
+If a single transaction updated two different rows, then the LSN for that
+transaction would be duplicated in the key-value command view:
+
+1. insert =36648/2 → (2, 0) @ LSN:3=
+2. insert =36648/3 → (3, 0) @ LSN:3=
+
+As transactions are recorded in the journal, these commands stream out to live
+subscribers. In addition, a background process will periodically upload these
+"journal deltas" (individual key-value changes) to S3. For the purpose of
+discussion, consider flushing every 3 transactions:
+
+| lsn | op | key     | value  |
+|-----+----+---------+--------|
+|   1 | I  | 36648/1 | (1, 0) |
+|   2 | U  | 36648/1 | (1, 1) |
+|   3 | I  | 36648/2 | (2, 0) |
+|   3 | I  | 36648/3 | (3, 0) |
+|-----+----+---------+--------|
+|   4 | U  | 36648/1 | (1, 2) |
+|   5 | U  | 36648/2 | (2, 1) |
+|   6 | U  | 36648/3 | (3, 1) |
+|-----+----+---------+--------|
+|   7 | U  | 36648/1 | (1, 3) |
+
+In the above table, DSQL would have created two files in S3 for transactions in
+the (LSN) range =[1, 3]= and =[4, 6]=. The transaction at LSN 7 is not yet in S3
+(but it is still made durable by the journal).
+
+** Incremental snapshots
+
+In the above example, we have a total of three tuples. The latest state as of
+LSN 7 looks like:
+
+| id | version |
+|----+---------|
+|  1 |       3 |
+|  2 |       1 |
+|  3 |       1 |
+
+To compute this state, a subscriber must stream all 7 deltas, despite there
+being only 3 total rows.
+
+DSQL has an internal service called /Snapper/ that is responsible for compacting
+away these redundant updates. For the purpose of discussion, let's pretend
+Snapper's policy is to run compaction every time a batch of deltas is uploaded.
+
+#+begin_aside
+Snapper operates entirely off journal deltas, and so does not know about LSN 7
+yet.
+#+end_aside
+
+When the first batch is uploaded, Snapper will produce an incremental snapshot
+that "removes" a single delta:
+
+| lsn | key     | value  |
+|-----+---------+--------|
+|   2 | 36648/1 | (1, 1) |
+|   3 | 36648/2 | (2, 0) |
+|   3 | 36648/3 | (3, 0) |
+
+The code to produce an incremental snapshot is incredibly simple. Pick any
+ordered data structure and keep only the latest version, then emit the tuples in
+key-order. The following code uses CSV as the output format for simplicity.
+
+#+begin_src rust
+let mut incremental = BTreeMap::new();
+
+// Important: the deltas are ordered by LSN from oldest to newest
+for (key, value, lsn) in deltas {
+    incremental.insert(key, (value, lsn));
+}
+
+let mut writer = csv::Writer::from_path("incrementals/1-3.csv")?;
+
+for (key, (value, lsn)) in incremental {
+    writer.write_record(key, value, lsn);
+}
+#+end_src
+
+After Snapper runs, S3 will contain the following state:
+
+| S3 Key               | Contents                                       | Rows in CSV |
+|----------------------+------------------------------------------------+-------------|
+| deltas/1-3.csv       | Everything for transactions 1-3                | 4           |
+| incrementals/1-3.csv | Only the latest value per key in the range 1-3 | 3           |
+
+Another way to think about incrementals is they /summarize/ the time range. The
+second batch has no opportunities for compaction since all three keys were
+updated. That is, within the range 4-6, the summary of updates is the same as
+the list of updates.
+
+With this system in place, a new storage server could first load the
+incrementals 1-3 from S3, then the deltas 4-6 from S3, then the latest
+transaction 7 from the journal, saving a whopping total of *one* redundant row.
+
+** Interlude: Reality check
+
+As a reminder, we're using a simplified design in this article for the purpose
+of explanation. DSQL doesn't flush deltas every third transaction to S3 (that
+would be expensive in terms of S3 API requests), nor does it compact on every
+batch upload. Instead, DSQL has a /policy/ that is designed to minimize charges
+while maximizing the benefits of compaction. A workload that is entirely new
+keys does not benefit from compaction, while a workload that is updating the
+same rows over and over does benefit from compaction.
+
+Another consideration is Multi-Version Concurrency Control (MVCC). DSQL provides
+something akin to (but better than) PostgreSQL's Repeatable Read isolation level.
+Because of this, a storage server that comes online must contain enough history
+to serve queries running "as of" an older LSN. Consider a simple rule which is
+to keep enough history to serve the last 10 transactions. In this case, a new
+server /must not/ use the incremental snapshot for 1-3, since that would mean it
+could not serve a read of =36648/1= as of LSN 1.
+
+Interlude over. Let's go back to our simple model, so we can focus on
+understanding the building blocks.
+
+** Full snapshots
+
+Incremental snapshots summarize a range of transactions by removing older tuple
+versions. The same technique can be applied across incremental snapshots to
+produce a full snapshot. The full snapshot as of LSN 6 is:
+
+| lsn | key     | value  |
+|-----+---------+--------|
+|   4 | 36648/1 | (1, 2) |
+|   5 | 36648/2 | (2, 1) |
+|   6 | 36648/3 | (3, 1) |
+
+To produce a full snapshot, the exact same code as shown earlier can be used,
+except that it takes incremental snapshots as input rather than deltas.
+
+To bring a new server online, the loader will:
+
+1. Find the latest full snapshot. There's usually at least one, which is the
+   initial snapshot that contains the standard catalog.
+2. Find and load all the incrementals after the LSN of that full snapshot.
+3. Top up with deltas.
+
+** Chunking
+
+To support virtually unlimited scale, DSQL will record transactions across a
+number of physical journals. Within a window of 15 minutes, there may be
+millions of transactions. Journal delta files are organized by LSN (the files
+contain data in increasing LSN) while incremental and full snapshots are
+organized by key-order. Thus, with O(1 million) transactions, a 15 minute delta
+file would contain 1 million entries, while the incremental that summarized that
+15 minute window would contain between 1 and 1 million entries, depending on
+whether the transactions were mostly new keys, or updating existing keys.
+
+To make this easier to manage, DSQL breaks up each of the three kinds of files
+by key. Imagine the baz table has 1M rows with ids in the range 0-1M, and our
+transactions are randomly bumping the version of each of those rows. In this
+case, a 15 minute window might be represented in S3 with the following deltas:
+
+| S3 Key                         | Rows in CSV |
+|--------------------------------+-------------|
+| deltas/1-15/0-250000.csv       | 250,000     |
+| deltas/1-15/250000-500000.csv  | 250,000     |
+| deltas/1-15/500000-750000.csv  | 250,000     |
+| deltas/1-15/750000-1000000.csv | 250,000     |
+
+/Note that I've chosen 1-15 for brevity's sake. You can squint and pretend
+they're full =u128= values that encode a time range of 15 minutes./
+
+In the above example, I've picked an id-based chunking strategy. One thing that
+should immediately jump out at you is the utility this provides. Imagine you
+only care about the row with id 3. In this case, you can simply process the
+first file only and ignore the other ones.
+
+Of course, any chunking strategy can provide that same benefit by simply
+recording the bounds of what the chunk stores. DSQL uses a /size/ based chunking
+strategy (of about 20 MiB). We've found this to be a nice balance for our use
+case.
+
+Chunking applies to both incrementals and fulls. Because DSQL chunks by size,
+the boundaries will vary. In the above example, the most ridiculous case would
+be one where each (delta) chunk only affected a single row, and so the
+incremental for that range might be a single file that only contains 4 tuple
+versions.
+
+With chunks, DSQL can cheaply build storage servers of arbitrary key ranges.
+Consider building a storage server that only contains keys 0-10, with a chunking
+strategy that contains 1000 keys at a time. In this case, the first chunk that
+is loaded will contain 990 tuple versions that aren't needed. The loader can
+simply skip keys >10. Furthermore, because incremental and full snapshots are
+sorted by key, a loader can stop streaming the snapshot (from S3) once it is out of
+range. The worst case is one where only key 999 is needed. In this case, the
+loader must download 1 full chunk (covering 0-1000) and skip over the majority
+of the file. By keeping chunks small, the worst case is mitigated. Storage
+servers are typically quite large (many GiB), and so consume many chunks,
+loading the majority of tuple versions in each chunk, making this design quite
+efficient on average.
+
+** Interlude 2: Superpowers
+
+This ability to offer arbitrary ranges is a superpower for DSQL, as it allows
+DSQL to address operational problems in novel ways. For example, DSQL does not
+pick a fixed storage server size.
+
+Consider a more traditional sharded design, where shards are 100GiB. A storage
+server fails, reducing query capacity, potentially causing an outage. In this
+case, a replacement server must be brought online quickly. Loading 100GiB of
+data may take 15 minutes or longer, depending on the load rate. Availability can
+be mitigated by running with /active redundancy/, but there are many other cases
+where you want to bring new capacity online quickly, such as needing to scale
+to meet a surge in traffic.
+
+This problem can be solved by keeping shards small, since smaller shards take
+less time to load, or by asking customers to manage the problem themselves (paying
+for active redundancy, or turning scaling knobs themselves).
+
+DSQL's design completely sidesteps this problem. Storage servers are
+always strongly consistent, without any coordination. This is achieved through our
+time-based MVCC system. This means any server can answer any query provided it:
+
+1. Is available to the client
+2. Contains data in the requested range
+
+Thus, if DSQL selected a 100GiB partition size and then needed to scale quickly,
+it could bring new partitions online with only 1GiB of data (requiring 100 more
+partitions). Less data, less time, faster scaling. DSQL currently has a minimum
+partition size of around 1MiB (that's not a typo). These new partitions come
+online autonomously, directly from S3, and the old one can continue to exist for
+as long as we'd like.
+
+The ability to dynamically reconfigure the system in response to usage is
+incredible. There simply isn't a need to make any one decision /now/ to address
+an unknown problem /later/. This is (part of) why DSQL doesn't require that
+customers define a shard key in their schema, or pick the number of shards
+required for their workload, or pick the number of instances or instance types
+required to run their workload.
+
+I plan on sharing more information about how exactly DSQL scales and operates
+the fleet in a future article. For now, I just wanted to connect the design
+of Snapshots to what it enables for scaling.
+
+** Backup Restore
+
+DSQL integrates with AWS Backup. This integration works by copying snapshots
+directly from DSQL's internal storage to the AWS Backup service when a Backup is
+initiated, then back to DSQL when a Restore is initiated.
+
+When a backup is initiated, DSQL computes the LSN of the Backup which is simply
+the latest LSN as of the time of the API request. Then, DSQL copies the latest
+full snapshot, any incrementals on top of that, and then finally the latest
+deltas up to the requested LSN (stopping there, since there may be new
+transactions since the request was initiated).
+
+Taking a Backup does not (and can not) impact the cluster being backed up, since
+the backup is literally not touching the query processors, journals, or storage
+servers. Yay for S3.
+
+Once in AWS Backup (AWSB), customers can use the features of AWSB such as
+copying Backups to other AWS Regions, or using Vault Lock, and so on. Backups
+are a full external copy, which is often required for regulatory purposes.
+
+Restores create new clusters by copying the data back into DSQL. To the DSQL
+control plane, this looks nearly identical to an
+availability event where 100% of a cluster's infrastructure has failed and must
+be recreated.
+
+This is nice for two reasons. First, exercise. Because DSQL treats node failure,
+read scaling, and storage write scaling the same, we have a single battle tested
+path that is being exercised all the time. That gives us a lot of confidence that
+Restore is actually going to work when you need it to. Of course, we also have
+specific release and canary testing for Backup Restore, but we like the extra
+confidence of a single path that's being run all the time.
+
+The second reason is Restore performance. A multi-terabyte cluster doesn't need
+to load in a single server. It can run in parallel across many hosts. This
+provides sub-linear Restore times.
+
+** Point-in-time Recovery
+
+Once an incremental has processed a range of deltas, the deltas are redundant
+and can be deleted. Similarly, full snapshots make incrementals redundant. Of
+course, once a new full is generated, older fulls can also be deleted. However,
+there are several cases where DSQL must retain deltas to provide certain
+functionality.
+
+One example, which we've already seen, is MVCC visibility. At the time of
+writing, DSQL allows transactions to run for up to 5 minutes. This means at
+least the latest 5 minutes of deltas must be retained. A new server will only
+load incrementals up until 5 minutes ago, after which it will load deltas, so
+that it can always answer queries for older transactions.
+
+*Point-in-time Recovery* (PITR) is another case where DSQL must retain older
+transactions. PITR allows customers to set a retention window, which tells
+Snapper to hold onto older snapshots. This allows for PITR to any LSN within the
+retention window. The mechanism is nearly identical, except that the load path
+must not load past the restore point:
+
+1. Find the latest full snapshot /before the restore point/
+2. Load any incrementals after that snapshot /but before the restore point/
+3. Load deltas /up to the restore point/
+
+Unlike Backup Restore, PITR has no "backup" phase. A new cluster can be created
+at /any/ transaction within the retention window. Like Backup Restore, PITR has
+no ongoing performance cost.
+
+A PITR restore does not need to copy the data back into DSQL from an AWSB Vault.
+Instead, Snapper has the ability to "fork" a cluster at a moment in time. This
+means precisely no data is copied. The new cluster is simply built at a moment
+in time, and then proceeds to write its own new deltas, incrementals, and fulls
+as it runs its own transactions.
+
+/Note: PITR will be Generally Available in the next few weeks./
+
+** DDL
+
+Snapshots also power DDL (schema changes). Consider building a unique index on a
+table that is receiving a large number of new writes:
+
+#+begin_src sql
+CREATE UNIQUE INDEX my_index_name ON my_table (my_column);
+#+end_src
+
+In PostgreSQL, this is implemented by blocking all writes on the table, then
+going row-by-row to build the mappings from indexed value to row id. If the
+table is large, that will take a while and all those other writes will queue up
+and potentially fail.
+
+In DSQL, all DDL is non-blocking:
+
+#+begin_src sql
+CREATE UNIQUE INDEX ASYNC my_index_name ON my_table (my_column);
+#+end_src
+
+This returns a job id, which you can then await:
+
+#+begin_src sql
+CALL sys.wait_for_job('my_job_id');
+-- or: SELECT * FROM sys.jobs
+#+end_src
+
+Asynchronous builds need to deal with the existing data as well as the new
+incoming data. First, DSQL will start to incrementally maintain the new index.
+For example, when you insert this record:
+
+#+begin_src sql
+INSERT INTO my_table (id, my_column) VALUES (1, 100);
+#+end_src
+
+DSQL will actually create two tuple versions:
+
+1. insert =$table_oid/1 → (1, 100)=
+1. insert =$index_oid/100 → (1)=   
+
+The index gets its own =oid=, and the mapping from the indexed value (100) to
+the primary key (1) is stored as a new key-value.
+
+This maintenance starts /immediately/ upon initiating the index build. Or, put
+another way, it starts after the LSN that initiated the build. This is
+important, because it creates a known point on the transaction timeline where
+maintenance has started.
+
+DSQL then uses the snapshot system to materialize the table as of the start of
+the build, and produces the index mappings for each tuple that already existed.
+The result of this process is a /new full snapshot/ that can be inserted back
+into S3 as if it existed all along. This step is known as backfill.
+
+For unique indexes (and some other cases), DSQL will need to fully validate the
+index before completing the build. This is quite easy to do, since backfill
+produces its mappings in key order. Two rows with the same indexed value produce
+the same index key, so a duplicate shows up as two neighbouring mappings with
+the same key but different primary keys. That means each chunk can be checked
+cheaply, with minimal memory:
+
+#+begin_src rust
+let mut prev: Option<(Key, PrimaryKey)> = None;
+
+for (key, pk) in backfill_chunk {
+    if let Some((prev_key, prev_pk)) = &prev {
+        if *prev_key == key && *prev_pk != pk {
+            bail!("duplicate key value violates unique constraint");
+        }
+    }
+    prev = Some((key, pk));
+}
+#+end_src
+
+#+begin_aside
+There's a bit more going on with completing a build, as the maintenance records
+also have to be checked.
+#+end_aside
+
+This system has several advantages. As with Backups, DDL changes built this way
+simply cannot have a performance impact, as the backfill runs directly against
+S3 using a separate fleet. So, there's never a case where the backfill can
+consume your existing query capacity.
+
+The second key advantage is speed. Backfill can run in parallel, each worker can
+process a range of chunks, then merge-sort their mappings together. This allows
+DSQL to quickly build indexes even over very large tables.
+
+DSQL's first DDL system did not work like this. Instead, the backfill phase ran
+on special query processors, queried storage for existing rows, and wrote the
+new index back into the journal. This was expedient, but required that we rate
+limit builds to avoid causing impact. We're currently in the process of shifting
+over to the new system, and are incredibly excited by the numbers we're seeing.
+
+** Summary
+
+Snapshots are a critical building block in DSQL. Snapshots compact away older
+tuple versions, improving both cost and performance.
+
+Snapper is an internal service in DSQL, and is continuously building incremental
+and full snapshots, with policies designed to balance cost (running compaction
+all the time is expensive) and performance (not running compaction slows down
+loads).
+
+Snapper runs on its own dedicated fleet and operates entirely out of S3, making
+it impossible for operations like taking a Backup or scaling out read capacity
+to cause any performance impact.
+
+Snapper has special rules for data retention, and sophisticated APIs like fork
+to enable fast and cheap operations like PITR.
+
+Snapshots are much (much) more complicated and widely used than I've had time to
+explain in this article. For example, I didn't touch on how encryption,
+checksums or CDC (DSQL streams) work. Or how we take advantage of S3 APIs to
+reduce cost and coordination.
+
+We're extremely happy with this design. The core ideas are simple, with most
+people able to understand them quickly. The Snapper APIs are simple, allowing
+for powerful features to be built with little opportunity for misuse. Under the
+covers, Snapper is quite intricate. This is encapsulation at its best.
