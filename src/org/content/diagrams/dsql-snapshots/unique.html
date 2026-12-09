@@ -1,0 +1,23 @@
+<div class="diagram" id="dg-unique">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 236" width="600" height="236" role="img" aria-label="Validating a unique index: duplicates are neighbours in sorted order">
+<title>Validating a unique index: duplicates are neighbours in sorted order</title>
+<text x="270" y="14" text-anchor="middle" class="note" font-size="12">backfill output, sorted by index key</text>
+<rect x="170" y="30" width="200" height="26" rx="3" class="f full"/>
+<text x="270" y="43" text-anchor="middle" class="" font-size="12">98 → pk 4</text>
+<rect x="170" y="62" width="200" height="26" rx="3" class="f full"/>
+<text x="270" y="75" text-anchor="middle" class="" font-size="12">99 → pk 12</text>
+<rect x="170" y="94" width="200" height="26" rx="3" class="f bad"/>
+<text x="270" y="107" text-anchor="middle" class="" font-size="12">100 → pk 1</text>
+<rect x="170" y="126" width="200" height="26" rx="3" class="f bad"/>
+<text x="270" y="139" text-anchor="middle" class="" font-size="12">100 → pk 9</text>
+<rect x="170" y="158" width="200" height="26" rx="3" class="f full"/>
+<text x="270" y="171" text-anchor="middle" class="" font-size="12">101 → pk 3</text>
+<rect x="170" y="190" width="200" height="26" rx="3" class="f full"/>
+<text x="270" y="203" text-anchor="middle" class="" font-size="12">105 → pk 7</text>
+<text x="156" y="107" text-anchor="end" class="soft" font-size="11.5">prev</text>
+<text x="156" y="139" text-anchor="end" class="soft" font-size="11.5">next</text>
+<polyline points="374,94 380,94 380,152 374,152" class="s thin bad"/>
+<text x="392" y="108" text-anchor="start" class="note" font-size="12">same key, different pk:</text>
+<text x="392" y="138" text-anchor="start" class="tc bad b" font-size="12.5">duplicate</text>
+</svg>
+</div>

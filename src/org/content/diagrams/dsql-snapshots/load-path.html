@@ -1,0 +1,31 @@
+<div class="diagram" id="dg-load-path">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 214" width="600" height="214" role="img" aria-label="A new server loads the incremental, then deltas, then the journal">
+<title>A new server loads the incremental, then deltas, then the journal</title>
+<rect x="16" y="14" width="270" height="108" rx="3" class="plain"/>
+<text x="24" y="25" text-anchor="start" class="soft" font-size="11.5">S3</text>
+<rect x="28" y="36" width="246" height="30" rx="3" class="f incr"/>
+<text x="151" y="51" text-anchor="middle" class="" font-size="12">incrementals/1-3 · 3 rows</text>
+<rect x="28" y="78" width="246" height="30" rx="3" class="f delta"/>
+<text x="151" y="93" text-anchor="middle" class="" font-size="12">deltas/4-6 · 3 rows</text>
+<rect x="16" y="136" width="270" height="62" rx="3" class="plain"/>
+<text x="24" y="147" text-anchor="start" class="soft" font-size="11.5">journal</text>
+<rect x="28" y="158" width="246" height="30" rx="3" class="box"/>
+<text x="151" y="173" text-anchor="middle" class="" font-size="12">LSN 7 · 1 row</text>
+<path d="M470,71 a55,7 0 0 1 110,0 v74 a55,7 0 0 1 -110,0 z" class="f read"/>
+<path d="M470,71 a55,7 0 0 0 110,0" class="s thin read"/>
+<text x="525" y="111.5" text-anchor="middle" class="" font-size="12.5">new server</text>
+<polyline points="278,51 460.53,90.81" class="s read"/>
+<polygon points="466,92 459.98,86.75 458.34,94.27" class="h read"/>
+<circle cx="349.44" cy="66.58" r="9" class="f solid read"/>
+<text x="349.44" y="67.08" text-anchor="middle" class="b onfill" font-size="11">1</text>
+<polyline points="278,93 460.42,107.55" class="s read"/>
+<polygon points="466,108 459.33,103.61 458.72,111.28" class="h read"/>
+<circle cx="349.44" cy="98.7" r="9" class="f solid read"/>
+<text x="349.44" y="99.2" text-anchor="middle" class="b onfill" font-size="11">2</text>
+<polyline points="278,173 460.58,125.41" class="s read"/>
+<polygon points="466,124 458.26,122.04 460.2,129.49" class="h read"/>
+<circle cx="349.44" cy="154.38" r="9" class="f solid read"/>
+<text x="349.44" y="154.88" text-anchor="middle" class="b onfill" font-size="11">3</text>
+<text x="525" y="176" text-anchor="middle" class="note" font-size="12.5">7 rows, not 8</text>
+</svg>
+</div>

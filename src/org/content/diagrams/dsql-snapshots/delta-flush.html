@@ -1,0 +1,33 @@
+<div class="diagram" id="dg-delta-flush">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 214" width="600" height="214" role="img" aria-label="Every three transactions, the journal&#x27;s changes are flushed to S3 as deltas">
+<title>Every three transactions, the journal&#x27;s changes are flushed to S3 as deltas</title>
+<rect x="110" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="141" y="51" text-anchor="middle" class="" font-size="11.5">LSN 1</text>
+<rect x="178" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="209" y="51" text-anchor="middle" class="" font-size="11.5">LSN 2</text>
+<rect x="246" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="277" y="51" text-anchor="middle" class="" font-size="11.5">LSN 3</text>
+<rect x="314" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="345" y="51" text-anchor="middle" class="" font-size="11.5">LSN 4</text>
+<rect x="382" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="413" y="51" text-anchor="middle" class="" font-size="11.5">LSN 5</text>
+<rect x="450" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="481" y="51" text-anchor="middle" class="" font-size="11.5">LSN 6</text>
+<rect x="518" y="36" width="62" height="30" rx="3" class="f hot"/>
+<text x="549" y="51" text-anchor="middle" class="" font-size="11.5">LSN 7</text>
+<text x="16" y="51" text-anchor="start" class="b">journal</text>
+<text x="580" y="20" text-anchor="end" class="note tc hot" font-size="12">LSN 7: not in S3 yet, but durable in the journal</text>
+<rect x="96" y="120" width="488" height="80" rx="3" class="plain"/>
+<text x="104" y="131" text-anchor="start" class="soft" font-size="11.5">S3</text>
+<polyline points="110,72 110,78 308,78 308,72" class="s thin delta"/>
+<polyline points="209,80 209,142.4" class="s delta"/>
+<polygon points="209,148 212.85,141 205.15,141" class="h delta"/>
+<rect x="117" y="150" width="184" height="32" rx="3" class="f delta"/>
+<text x="209" y="166" text-anchor="middle" class="" font-size="11.5">deltas/1-3.csv · 4 rows</text>
+<polyline points="314,72 314,78 512,78 512,72" class="s thin delta"/>
+<polyline points="413,80 413,142.4" class="s delta"/>
+<polygon points="413,148 416.85,141 409.15,141" class="h delta"/>
+<rect x="321" y="150" width="184" height="32" rx="3" class="f delta"/>
+<text x="413" y="166" text-anchor="middle" class="" font-size="11.5">deltas/4-6.csv · 3 rows</text>
+</svg>
+</div>

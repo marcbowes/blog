@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-08 Tue 01:35 -->
+<!-- 2026-12-08 Tue 21:02 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: Snapshots</title>
@@ -18,9 +18,9 @@
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-org9af098b" class="outline-2">
-<h2 id="org9af098b">Aurora DSQL: Snapshots</h2>
-<div class="outline-text-2" id="text-org9af098b">
+<div id="outline-container-org48f82d9" class="outline-2">
+<h2 id="org48f82d9">Aurora DSQL: Snapshots</h2>
+<div class="outline-text-2" id="text-org48f82d9">
 <p>
 In DSQL, transactions are recorded in the <i>journal</i>, which is approximately a
 write-ahead log (WAL) that ensures transactions are synchronously replicated
@@ -85,9 +85,9 @@ are an internal building block in DSQL. They power some of the most critical
 features in DSQL, and I think the design is quite interesting.
 </p>
 </div>
-<div id="outline-container-org01b0f00" class="outline-3">
-<h3 id="org01b0f00">Keys</h3>
-<div class="outline-text-3" id="text-org01b0f00">
+<div id="outline-container-org5f162fa" class="outline-3">
+<h3 id="org5f162fa">Keys</h3>
+<div class="outline-text-3" id="text-org5f162fa">
 <p>
 In PostgreSQL, each table is assigned an Object Identifier (<code>oid</code>) when it is
 created.
@@ -168,6 +168,31 @@ Thus, a DSQL cluster with 100 tables each containing 100 rows has a total of
 10,000 customer key-values plus additional key-values for the catalog.
 </p>
 
+<div class="diagram" id="dg-keyspace">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 140" width="600" height="140" role="img" aria-label="Every row is one key in a single sorted keyspace">
+<title>Every row is one key in a single sorted keyspace</title>
+<rect x="16" y="44" width="110" height="32" rx="3" class="box"/>
+<rect x="132" y="44" width="24" height="32" rx="3" class="ghost"/>
+<rect x="162" y="44" width="156" height="32" rx="3" class="box"/>
+<rect x="324" y="44" width="24" height="32" rx="3" class="ghost"/>
+<rect x="354" y="44" width="156" height="32" rx="3" class="box"/>
+<rect x="516" y="44" width="68" height="32" rx="3" class="ghost"/>
+<text x="71" y="60" text-anchor="middle" class="soft" font-size="12">catalog</text>
+<text x="144" y="60" text-anchor="middle" class="soft">…</text>
+<text x="336" y="60" text-anchor="middle" class="soft">…</text>
+<text x="550" y="60" text-anchor="middle" class="soft">… →</text>
+<text x="240" y="28" text-anchor="middle" class="" font-size="12">foo · oid 36634</text>
+<text x="432" y="28" text-anchor="middle" class="" font-size="12">bar · oid 36641</text>
+<circle cx="240" cy="60" r="5" class="f solid hot"/>
+<text x="240" y="92" text-anchor="middle" class="" font-size="12">36634/a</text>
+<circle cx="396" cy="60" r="5" class="f solid hot"/>
+<text x="396" y="92" text-anchor="middle" class="" font-size="12">36641/b</text>
+<circle cx="468" cy="60" r="5" class="f solid hot"/>
+<text x="468" y="92" text-anchor="middle" class="" font-size="12">36641/c</text>
+<text x="300" y="124" text-anchor="middle" class="note" font-size="12.5">sorted by oid, then by primary key</text>
+</svg>
+</div>
+
 <p>
 There is nothing special about using the PostgreSQL <code>oid</code> as the key prefix.
 They&rsquo;re just convenient. If a table is dropped and recreated with the same name,
@@ -203,9 +228,9 @@ the single row in the <code>baz</code> table.
 </ol>
 </div>
 </div>
-<div id="outline-container-orgce4aa4b" class="outline-3">
-<h3 id="orgce4aa4b">Log Sequence Numbers and journal deltas</h3>
-<div class="outline-text-3" id="text-orgce4aa4b">
+<div id="outline-container-org6a36731" class="outline-3">
+<h3 id="org6a36731">Log Sequence Numbers and journal deltas</h3>
+<div class="outline-text-3" id="text-org6a36731">
 <p>
 Each transaction contains one or more commands, plus additional metadata such as
 the Log Sequence Number (LSN). In DSQL, LSNs are <code>u128</code> values that come from
@@ -231,6 +256,30 @@ transaction would be duplicated in the key-value command view:
 <li>insert <code>36648/2 → (2, 0) @ LSN:3</code></li>
 <li>insert <code>36648/3 → (3, 0) @ LSN:3</code></li>
 </ol>
+
+<div class="diagram" id="dg-tx-lsn">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180" width="600" height="180" role="img" aria-label="Transactions in the journal; every change carries its transaction&#x27;s LSN">
+<title>Transactions in the journal; every change carries its transaction&#x27;s LSN</title>
+<rect x="16" y="12" width="184" height="72" rx="3" class="plain"/>
+<text x="26" y="26" text-anchor="start" class="b" font-size="12">LSN 1</text>
+<rect x="23" y="40" width="170" height="28" rx="3" class="box"/>
+<text x="108" y="54" text-anchor="middle" class="" font-size="11">insert 36648/1 → (1, 0)</text>
+<rect x="208" y="12" width="184" height="72" rx="3" class="plain"/>
+<text x="218" y="26" text-anchor="start" class="b" font-size="12">LSN 2</text>
+<rect x="215" y="40" width="170" height="28" rx="3" class="box"/>
+<text x="300" y="54" text-anchor="middle" class="" font-size="11">update 36648/1 → (1, 1)</text>
+<rect x="400" y="12" width="184" height="118" rx="3" class="plain"/>
+<text x="410" y="26" text-anchor="start" class="b" font-size="12">LSN 3</text>
+<rect x="407" y="40" width="170" height="28" rx="3" class="box"/>
+<text x="492" y="54" text-anchor="middle" class="" font-size="11">insert 36648/2 → (2, 0)</text>
+<rect x="407" y="76" width="170" height="28" rx="3" class="box"/>
+<text x="492" y="90" text-anchor="middle" class="" font-size="11">insert 36648/3 → (3, 0)</text>
+<text x="492" y="116" text-anchor="middle" class="note tc hot" font-size="12">two changes, one LSN</text>
+<polyline points="16,164 505.2,164" class="s mute"/>
+<polygon points="510,164 504,160.7 504,167.3" class="h mute"/>
+<text x="518" y="164" text-anchor="start" class="soft" font-size="11">LSN order</text>
+</svg>
+</div>
 
 <p>
 As transactions are recorded in the journal, these commands stream out to live
@@ -325,11 +374,45 @@ In the above table, DSQL would have created two files in S3 for transactions in
 the (LSN) range <code>[1, 3]</code> and <code>[4, 6]</code>. The transaction at LSN 7 is not yet in S3
 (but it is still made durable by the journal).
 </p>
+
+<div class="diagram" id="dg-delta-flush">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 214" width="600" height="214" role="img" aria-label="Every three transactions, the journal&#x27;s changes are flushed to S3 as deltas">
+<title>Every three transactions, the journal&#x27;s changes are flushed to S3 as deltas</title>
+<rect x="110" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="141" y="51" text-anchor="middle" class="" font-size="11.5">LSN 1</text>
+<rect x="178" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="209" y="51" text-anchor="middle" class="" font-size="11.5">LSN 2</text>
+<rect x="246" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="277" y="51" text-anchor="middle" class="" font-size="11.5">LSN 3</text>
+<rect x="314" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="345" y="51" text-anchor="middle" class="" font-size="11.5">LSN 4</text>
+<rect x="382" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="413" y="51" text-anchor="middle" class="" font-size="11.5">LSN 5</text>
+<rect x="450" y="36" width="62" height="30" rx="3" class="box"/>
+<text x="481" y="51" text-anchor="middle" class="" font-size="11.5">LSN 6</text>
+<rect x="518" y="36" width="62" height="30" rx="3" class="f hot"/>
+<text x="549" y="51" text-anchor="middle" class="" font-size="11.5">LSN 7</text>
+<text x="16" y="51" text-anchor="start" class="b">journal</text>
+<text x="580" y="20" text-anchor="end" class="note tc hot" font-size="12">LSN 7: not in S3 yet, but durable in the journal</text>
+<rect x="96" y="120" width="488" height="80" rx="3" class="plain"/>
+<text x="104" y="131" text-anchor="start" class="soft" font-size="11.5">S3</text>
+<polyline points="110,72 110,78 308,78 308,72" class="s thin delta"/>
+<polyline points="209,80 209,142.4" class="s delta"/>
+<polygon points="209,148 212.85,141 205.15,141" class="h delta"/>
+<rect x="117" y="150" width="184" height="32" rx="3" class="f delta"/>
+<text x="209" y="166" text-anchor="middle" class="" font-size="11.5">deltas/1-3.csv · 4 rows</text>
+<polyline points="314,72 314,78 512,78 512,72" class="s thin delta"/>
+<polyline points="413,80 413,142.4" class="s delta"/>
+<polygon points="413,148 416.85,141 409.15,141" class="h delta"/>
+<rect x="321" y="150" width="184" height="32" rx="3" class="f delta"/>
+<text x="413" y="166" text-anchor="middle" class="" font-size="11.5">deltas/4-6.csv · 3 rows</text>
+</svg>
 </div>
 </div>
-<div id="outline-container-org13ce5ae" class="outline-3">
-<h3 id="org13ce5ae">Incremental snapshots</h3>
-<div class="outline-text-3" id="text-org13ce5ae">
+</div>
+<div id="outline-container-org3fa9c4c" class="outline-3">
+<h3 id="org3fa9c4c">Incremental snapshots</h3>
+<div class="outline-text-3" id="text-org3fa9c4c">
 <p>
 In the above example, we have a total of three tuples. The latest state as of
 LSN 7 looks like:
@@ -378,7 +461,7 @@ away these redundant updates. For the purpose of discussion, let&rsquo;s pretend
 Snapper&rsquo;s policy is to run compaction every time a batch of deltas is uploaded.
 </p>
 
-<aside id="org66ebc49">
+<aside id="orgea23334">
 <p>
 Snapper operates entirely off journal deltas, and so does not know about LSN 7
 yet.
@@ -427,6 +510,39 @@ that &ldquo;removes&rdquo; a single delta:
 </tr>
 </tbody>
 </table>
+
+<div class="diagram" id="dg-compaction">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 222" width="600" height="222" role="img" aria-label="Snapper compacts four deltas into an incremental with one version per key">
+<title>Snapper compacts four deltas into an incremental with one version per key</title>
+<rect x="16" y="14" width="214" height="196" rx="3" class="plain"/>
+<text x="24" y="25" text-anchor="start" class="soft" font-size="11.5">deltas/1-3.csv</text>
+<rect x="26" y="36" width="194" height="28" rx="3" class="f delta dim"/>
+<text x="123" y="50" text-anchor="middle" class="dim" font-size="12">36648/1 → (1, 0)  @1</text>
+<line x1="48" y1="50" x2="198" y2="50" class="s bad"/>
+<rect x="26" y="72" width="194" height="28" rx="3" class="f delta"/>
+<text x="123" y="86" text-anchor="middle" class="" font-size="12">36648/1 → (1, 1)  @2</text>
+<rect x="26" y="108" width="194" height="28" rx="3" class="f delta"/>
+<text x="123" y="122" text-anchor="middle" class="" font-size="12">36648/2 → (2, 0)  @3</text>
+<rect x="26" y="144" width="194" height="28" rx="3" class="f delta"/>
+<text x="123" y="158" text-anchor="middle" class="" font-size="12">36648/3 → (3, 0)  @3</text>
+<text x="123" y="192" text-anchor="middle" class="note" font-size="12">4 rows</text>
+<rect x="252" y="94" width="96" height="34" rx="3" class="box"/>
+<text x="300" y="111" text-anchor="middle" class="b" font-size="12.5">Snapper</text>
+<polyline points="230,111 244.4,111" class="s ink"/>
+<polygon points="250,111 243,107.15 243,114.85" class="h ink"/>
+<polyline points="348,111 362.4,111" class="s ink"/>
+<polygon points="368,111 361,107.15 361,114.85" class="h ink"/>
+<rect x="370" y="14" width="214" height="196" rx="3" class="plain"/>
+<text x="378" y="25" text-anchor="start" class="soft" font-size="11.5">incrementals/1-3.csv</text>
+<rect x="380" y="36" width="194" height="28" rx="3" class="f incr"/>
+<text x="477" y="50" text-anchor="middle" class="" font-size="12">36648/1 → (1, 1)  @2</text>
+<rect x="380" y="72" width="194" height="28" rx="3" class="f incr"/>
+<text x="477" y="86" text-anchor="middle" class="" font-size="12">36648/2 → (2, 0)  @3</text>
+<rect x="380" y="108" width="194" height="28" rx="3" class="f incr"/>
+<text x="477" y="122" text-anchor="middle" class="" font-size="12">36648/3 → (3, 0)  @3</text>
+<text x="477" y="192" text-anchor="middle" class="note" font-size="12">3 rows: latest version per key</text>
+</svg>
+</div>
 
 <p>
 The code to produce an incremental snapshot is incredibly simple. Pick any
@@ -498,11 +614,43 @@ With this system in place, a new storage server could first load the
 incrementals 1-3 from S3, then the deltas 4-6 from S3, then the latest
 transaction 7 from the journal, saving a whopping total of <b>one</b> redundant row.
 </p>
+
+<div class="diagram" id="dg-load-path">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 214" width="600" height="214" role="img" aria-label="A new server loads the incremental, then deltas, then the journal">
+<title>A new server loads the incremental, then deltas, then the journal</title>
+<rect x="16" y="14" width="270" height="108" rx="3" class="plain"/>
+<text x="24" y="25" text-anchor="start" class="soft" font-size="11.5">S3</text>
+<rect x="28" y="36" width="246" height="30" rx="3" class="f incr"/>
+<text x="151" y="51" text-anchor="middle" class="" font-size="12">incrementals/1-3 · 3 rows</text>
+<rect x="28" y="78" width="246" height="30" rx="3" class="f delta"/>
+<text x="151" y="93" text-anchor="middle" class="" font-size="12">deltas/4-6 · 3 rows</text>
+<rect x="16" y="136" width="270" height="62" rx="3" class="plain"/>
+<text x="24" y="147" text-anchor="start" class="soft" font-size="11.5">journal</text>
+<rect x="28" y="158" width="246" height="30" rx="3" class="box"/>
+<text x="151" y="173" text-anchor="middle" class="" font-size="12">LSN 7 · 1 row</text>
+<path d="M470,71 a55,7 0 0 1 110,0 v74 a55,7 0 0 1 -110,0 z" class="f read"/>
+<path d="M470,71 a55,7 0 0 0 110,0" class="s thin read"/>
+<text x="525" y="111.5" text-anchor="middle" class="" font-size="12.5">new server</text>
+<polyline points="278,51 460.53,90.81" class="s read"/>
+<polygon points="466,92 459.98,86.75 458.34,94.27" class="h read"/>
+<circle cx="349.44" cy="66.58" r="9" class="f solid read"/>
+<text x="349.44" y="67.08" text-anchor="middle" class="b onfill" font-size="11">1</text>
+<polyline points="278,93 460.42,107.55" class="s read"/>
+<polygon points="466,108 459.33,103.61 458.72,111.28" class="h read"/>
+<circle cx="349.44" cy="98.7" r="9" class="f solid read"/>
+<text x="349.44" y="99.2" text-anchor="middle" class="b onfill" font-size="11">2</text>
+<polyline points="278,173 460.58,125.41" class="s read"/>
+<polygon points="466,124 458.26,122.04 460.2,129.49" class="h read"/>
+<circle cx="349.44" cy="154.38" r="9" class="f solid read"/>
+<text x="349.44" y="154.88" text-anchor="middle" class="b onfill" font-size="11">3</text>
+<text x="525" y="176" text-anchor="middle" class="note" font-size="12.5">7 rows, not 8</text>
+</svg>
 </div>
 </div>
-<div id="outline-container-org0504b96" class="outline-3">
-<h3 id="org0504b96">Interlude: Reality check</h3>
-<div class="outline-text-3" id="text-org0504b96">
+</div>
+<div id="outline-container-org3c035df" class="outline-3">
+<h3 id="org3c035df">Interlude: Reality check</h3>
+<div class="outline-text-3" id="text-org3c035df">
 <p>
 As a reminder, we&rsquo;re using a simplified design in this article for the purpose
 of explanation. DSQL doesn&rsquo;t flush deltas every third transaction to S3 (that
@@ -523,15 +671,57 @@ server <i>must not</i> use the incremental snapshot for 1-3, since that would me
 could not serve a read of <code>36648/1</code> as of LSN 1.
 </p>
 
+<div class="diagram" id="dg-mvcc">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 238" width="600" height="238" role="img" aria-label="A read as of LSN 1 needs a version the incremental dropped">
+<title>A read as of LSN 1 needs a version the incremental dropped</title>
+<line x1="100" y1="176" x2="590" y2="176" class="s mute"/>
+<line x1="136" y1="172" x2="136" y2="180" class="s mute"/>
+<text x="136" y="191" text-anchor="middle" class="soft" font-size="11.5">1</text>
+<line x1="208" y1="172" x2="208" y2="180" class="s mute"/>
+<text x="208" y="191" text-anchor="middle" class="soft" font-size="11.5">2</text>
+<line x1="280" y1="172" x2="280" y2="180" class="s mute"/>
+<text x="280" y="191" text-anchor="middle" class="soft" font-size="11.5">3</text>
+<line x1="352" y1="172" x2="352" y2="180" class="s mute"/>
+<text x="352" y="191" text-anchor="middle" class="soft" font-size="11.5">4</text>
+<line x1="424" y1="172" x2="424" y2="180" class="s mute"/>
+<text x="424" y="191" text-anchor="middle" class="soft" font-size="11.5">5</text>
+<line x1="496" y1="172" x2="496" y2="180" class="s mute"/>
+<text x="496" y="191" text-anchor="middle" class="soft" font-size="11.5">6</text>
+<line x1="568" y1="172" x2="568" y2="180" class="s mute"/>
+<text x="568" y="191" text-anchor="middle" class="soft" font-size="11.5">7</text>
+<text x="16" y="191" text-anchor="start" class="soft" font-size="11.5">LSN</text>
+<text x="16" y="136" text-anchor="start" class="b" font-size="12">36648/1</text>
+<text x="16" y="152" text-anchor="start" class="note" font-size="11.5">deltas</text>
+<rect x="105" y="124" width="62" height="24" rx="3" class="f delta"/>
+<text x="136" y="136" text-anchor="middle" class="" font-size="11.5">(1, 0)</text>
+<rect x="177" y="124" width="62" height="24" rx="3" class="f delta"/>
+<text x="208" y="136" text-anchor="middle" class="" font-size="11.5">(1, 1)</text>
+<rect x="321" y="124" width="62" height="24" rx="3" class="f delta"/>
+<text x="352" y="136" text-anchor="middle" class="" font-size="11.5">(1, 2)</text>
+<rect x="537" y="124" width="62" height="24" rx="3" class="f delta"/>
+<text x="568" y="136" text-anchor="middle" class="" font-size="11.5">(1, 3)</text>
+<text x="16" y="95" text-anchor="start" class="note" font-size="11.5">snapshot</text>
+<rect x="102" y="82" width="212" height="26" rx="3" class="f incr"/>
+<text x="306" y="95" text-anchor="end" class="" font-size="11.5">incremental 1-3: (1, 1)</text>
+<text x="102" y="18" text-anchor="start" class="note tc read" font-size="12.5">read as of LSN 1 needs (1, 0)</text>
+<polyline points="136,28 136,115.4" class="s read dash"/>
+<polygon points="136,121 139.85,114 132.15,114" class="h read"/>
+<line x1="131" y1="90" x2="141" y2="100" class="s thick bad"/>
+<line x1="131" y1="100" x2="141" y2="90" class="s thick bad"/>
+<polyline points="105,204 105,210 599,210 599,204" class="s thin ink"/>
+<text x="363" y="224" text-anchor="middle" class="note" font-size="12">keeping the last 10 transactions means keeping every one of these deltas</text>
+</svg>
+</div>
+
 <p>
 Interlude over. Let&rsquo;s go back to our simple model, so we can focus on
 understanding the building blocks.
 </p>
 </div>
 </div>
-<div id="outline-container-org6704473" class="outline-3">
-<h3 id="org6704473">Full snapshots</h3>
-<div class="outline-text-3" id="text-org6704473">
+<div id="outline-container-orgc029af5" class="outline-3">
+<h3 id="orgc029af5">Full snapshots</h3>
+<div class="outline-text-3" id="text-orgc029af5">
 <p>
 Incremental snapshots summarize a range of transactions by removing older tuple
 versions. The same technique can be applied across incremental snapshots to
@@ -581,6 +771,45 @@ To produce a full snapshot, the exact same code as shown earlier can be used,
 except that it takes incremental snapshots as input rather than deltas.
 </p>
 
+<div class="diagram" id="dg-full-from-incr">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 262" width="600" height="262" role="img" aria-label="Two incrementals merge into a full snapshot as of LSN 6">
+<title>Two incrementals merge into a full snapshot as of LSN 6</title>
+<rect x="16" y="14" width="216" height="112" rx="3" class="plain"/>
+<text x="24" y="25" text-anchor="start" class="soft" font-size="11.5">incrementals/1-3</text>
+<rect x="26" y="36" width="196" height="24" rx="3" class="f incr dim"/>
+<text x="124" y="48" text-anchor="middle" class="dim" font-size="11.5">36648/1 → (1, 1)  @2</text>
+<rect x="26" y="65" width="196" height="24" rx="3" class="f incr dim"/>
+<text x="124" y="77" text-anchor="middle" class="dim" font-size="11.5">36648/2 → (2, 0)  @3</text>
+<rect x="26" y="94" width="196" height="24" rx="3" class="f incr dim"/>
+<text x="124" y="106" text-anchor="middle" class="dim" font-size="11.5">36648/3 → (3, 0)  @3</text>
+<rect x="16" y="138" width="216" height="112" rx="3" class="plain"/>
+<text x="24" y="149" text-anchor="start" class="soft" font-size="11.5">incrementals/4-6</text>
+<rect x="26" y="160" width="196" height="24" rx="3" class="f incr"/>
+<text x="124" y="172" text-anchor="middle" class="" font-size="11.5">36648/1 → (1, 2)  @4</text>
+<rect x="26" y="189" width="196" height="24" rx="3" class="f incr"/>
+<text x="124" y="201" text-anchor="middle" class="" font-size="11.5">36648/2 → (2, 1)  @5</text>
+<rect x="26" y="218" width="196" height="24" rx="3" class="f incr"/>
+<text x="124" y="230" text-anchor="middle" class="" font-size="11.5">36648/3 → (3, 1)  @6</text>
+<rect x="258" y="115" width="96" height="34" rx="3" class="box"/>
+<text x="306" y="132" text-anchor="middle" class="b" font-size="12.5">Snapper</text>
+<polyline points="232,70 253.73,118.88" class="s ink"/>
+<polygon points="256,124 256.68,116.04 249.64,119.17" class="h ink"/>
+<polyline points="232,194 253.73,145.12" class="s ink"/>
+<polygon points="256,140 249.64,144.83 256.68,147.96" class="h ink"/>
+<polyline points="354,132 372.4,132" class="s ink"/>
+<polygon points="378,132 371,128.15 371,135.85" class="h ink"/>
+<rect x="380" y="76" width="204" height="112" rx="3" class="plain"/>
+<text x="388" y="87" text-anchor="start" class="soft" font-size="11.5">full @ LSN 6</text>
+<rect x="390" y="98" width="184" height="24" rx="3" class="f full"/>
+<text x="482" y="110" text-anchor="middle" class="" font-size="11.5">36648/1 → (1, 2)  @4</text>
+<rect x="390" y="127" width="184" height="24" rx="3" class="f full"/>
+<text x="482" y="139" text-anchor="middle" class="" font-size="11.5">36648/2 → (2, 1)  @5</text>
+<rect x="390" y="156" width="184" height="24" rx="3" class="f full"/>
+<text x="482" y="168" text-anchor="middle" class="" font-size="11.5">36648/3 → (3, 1)  @6</text>
+<text x="482" y="208" text-anchor="middle" class="note" font-size="12">same merge, incrementals in</text>
+</svg>
+</div>
+
 <p>
 To bring a new server online, the loader will:
 </p>
@@ -591,11 +820,55 @@ initial snapshot that contains the standard catalog.</li>
 <li>Find and load all the incrementals after the LSN of that full snapshot.</li>
 <li>Top up with deltas.</li>
 </ol>
+
+<div class="diagram" id="dg-layers">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" width="600" height="250" role="img" aria-label="Snapshots by key and time: a full, incrementals on top, then deltas">
+<title>Snapshots by key and time: a full, incrementals on top, then deltas</title>
+<rect x="141" y="44.8" width="46" height="158.4" rx="1.5" class="f full"/>
+<rect x="196" y="44.8" width="36" height="158.4" rx="1.5" class="f incr"/>
+<rect x="236" y="44.8" width="36" height="158.4" rx="1.5" class="f incr"/>
+<rect x="276" y="44.8" width="36" height="158.4" rx="1.5" class="f incr"/>
+<rect x="316" y="44.8" width="36" height="158.4" rx="1.5" class="f incr"/>
+<rect x="361" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="371" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="381" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="391" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="401" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="411" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="421" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="431" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="441" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<rect x="451" y="44.8" width="7" height="158.4" rx="1.5" class="f delta"/>
+<text x="164" y="218" text-anchor="middle" class="soft" font-size="11.5">full</text>
+<text x="274" y="218" text-anchor="middle" class="soft" font-size="11.5">incrementals</text>
+<text x="409.5" y="218" text-anchor="middle" class="soft" font-size="11.5">deltas</text>
+<polyline points="141,236 453.2,236" class="s mute"/>
+<polygon points="458,236 452,232.7 452,239.3" class="h mute"/>
+<text x="464" y="236" text-anchor="start" class="soft" font-size="11">time</text>
+<polyline points="127,44 127,199.2" class="s mute"/>
+<polygon points="127,204 130.3,198 123.7,198" class="h mute"/>
+<text x="120" y="124" text-anchor="middle" class="soft" font-size="11" transform="rotate(-90 120 124)">keys</text>
+<circle cx="164" cy="22" r="9" class="f solid hot"/>
+<text x="164" y="22.5" text-anchor="middle" class="b onfill" font-size="11">1</text>
+<circle cx="274" cy="22" r="9" class="f solid hot"/>
+<text x="274" y="22.5" text-anchor="middle" class="b onfill" font-size="11">2</text>
+<circle cx="409.5" cy="22" r="9" class="f solid hot"/>
+<text x="409.5" y="22.5" text-anchor="middle" class="b onfill" font-size="11">3</text>
+<polyline points="177,22 256.2,22" class="s hot"/>
+<polygon points="261,22 255,18.7 255,25.3" class="h hot"/>
+<polyline points="287,22 391.7,22" class="s hot"/>
+<polygon points="396.5,22 390.5,18.7 390.5,25.3" class="h hot"/>
+<text x="474" y="70" text-anchor="start" class="note" font-size="12">load the latest full,</text>
+<text x="474" y="86" text-anchor="start" class="note" font-size="12">the incrementals</text>
+<text x="474" y="102" text-anchor="start" class="note" font-size="12">after it, then top</text>
+<text x="474" y="118" text-anchor="start" class="note" font-size="12">up with deltas</text>
+</svg>
 </div>
 </div>
-<div id="outline-container-org5882171" class="outline-3">
-<h3 id="org5882171">Chunking</h3>
-<div class="outline-text-3" id="text-org5882171">
+</div>
+<div id="outline-container-org89656ee" class="outline-3">
+<h3 id="org89656ee">Chunking</h3>
+<div class="outline-text-3" id="text-org89656ee">
 <p>
 To support virtually unlimited scale, DSQL will record transactions across a
 number of physical journals. Within a window of 15 minutes, there may be
@@ -651,6 +924,29 @@ case, a 15 minute window might be represented in S3 with the following deltas:
 </tbody>
 </table>
 
+<div class="diagram" id="dg-chunked-window">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 214" width="600" height="214" role="img" aria-label="One window of deltas, cut into four files by id">
+<title>One window of deltas, cut into four files by id</title>
+<rect x="190" y="16" width="70" height="44" rx="3" class="f delta"/>
+<text x="274" y="30" text-anchor="start" class="" font-size="12">deltas/1-15/0-250000.csv</text>
+<text x="274" y="47" text-anchor="start" class="note" font-size="11.5">250,000 rows</text>
+<rect x="190" y="64" width="70" height="44" rx="3" class="f delta dim"/>
+<text x="274" y="78" text-anchor="start" class="dim" font-size="12">deltas/1-15/250000-500000.csv</text>
+<text x="274" y="95" text-anchor="start" class="note dim" font-size="11.5">250,000 rows · skipped</text>
+<rect x="190" y="112" width="70" height="44" rx="3" class="f delta dim"/>
+<text x="274" y="126" text-anchor="start" class="dim" font-size="12">deltas/1-15/500000-750000.csv</text>
+<text x="274" y="143" text-anchor="start" class="note dim" font-size="11.5">250,000 rows · skipped</text>
+<rect x="190" y="160" width="70" height="44" rx="3" class="f delta dim"/>
+<text x="274" y="174" text-anchor="start" class="dim" font-size="12">deltas/1-15/750000-1000000.csv</text>
+<text x="274" y="191" text-anchor="start" class="note dim" font-size="11.5">250,000 rows · skipped</text>
+<text x="70" y="26" text-anchor="middle" class="b tc hot" font-size="12.5">id 3</text>
+<polyline points="96,26 180.4,26" class="s hot"/>
+<polygon points="186,26 179,22.15 179,29.85" class="h hot"/>
+<text x="70" y="44" text-anchor="middle" class="note" font-size="12">only needs</text>
+<text x="70" y="59" text-anchor="middle" class="note" font-size="12">the first file</text>
+</svg>
+</div>
+
 <p>
 <i>Note that I&rsquo;ve chosen 1-15 for brevity&rsquo;s sake. You can squint and pretend
 they&rsquo;re full <code>u128</code> values that encode a time range of 15 minutes.</i>
@@ -692,11 +988,133 @@ servers are typically quite large (many GiB), and so consume many chunks,
 loading the majority of tuple versions in each chunk, making this design quite
 efficient on average.
 </p>
+
+<div class="diagram" id="dg-any-range">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" width="600" height="250" role="img" aria-label="Building a server for any key range: only the overlapping chunks are read">
+<title>Building a server for any key range: only the overlapping chunks are read</title>
+<rect x="70" y="34.8" width="46" height="37.16" rx="1.5" class="f full"/>
+<rect x="70" y="73.56" width="46" height="37.22" rx="1.5" class="f full"/>
+<rect x="70" y="112.38" width="46" height="51.53" rx="1.5" class="f full"/>
+<rect x="70" y="165.51" width="46" height="37.69" rx="1.5" class="f full dim"/>
+<rect x="125" y="34.8" width="36" height="71.45" rx="1.5" class="f incr"/>
+<rect x="125" y="107.85" width="36" height="17.98" rx="1.5" class="f incr"/>
+<rect x="125" y="127.43" width="36" height="75.77" rx="1.5" class="f incr dim"/>
+<rect x="165" y="34.8" width="36" height="18.87" rx="1.5" class="f incr dim"/>
+<rect x="165" y="55.27" width="36" height="46.15" rx="1.5" class="f incr"/>
+<rect x="165" y="103.03" width="36" height="18.02" rx="1.5" class="f incr"/>
+<rect x="165" y="122.65" width="36" height="44.52" rx="1.5" class="f incr dim"/>
+<rect x="165" y="168.77" width="36" height="34.43" rx="1.5" class="f incr dim"/>
+<rect x="205" y="34.8" width="36" height="41.84" rx="1.5" class="f incr"/>
+<rect x="205" y="78.24" width="36" height="70.9" rx="1.5" class="f incr"/>
+<rect x="205" y="150.74" width="36" height="52.46" rx="1.5" class="f incr dim"/>
+<rect x="245" y="34.8" width="36" height="71.74" rx="1.5" class="f incr"/>
+<rect x="245" y="108.14" width="36" height="19.21" rx="1.5" class="f incr"/>
+<rect x="245" y="128.95" width="36" height="74.25" rx="1.5" class="f incr dim"/>
+<rect x="290" y="34.8" width="7" height="35.95" rx="1.5" class="f delta"/>
+<rect x="290" y="72.35" width="7" height="31.1" rx="1.5" class="f delta"/>
+<rect x="290" y="105.06" width="7" height="18.23" rx="1.5" class="f delta"/>
+<rect x="290" y="124.88" width="7" height="46.64" rx="1.5" class="f delta dim"/>
+<rect x="290" y="173.13" width="7" height="30.07" rx="1.5" class="f delta dim"/>
+<rect x="300" y="34.8" width="7" height="57.09" rx="1.5" class="f delta"/>
+<rect x="300" y="93.49" width="7" height="9.29" rx="1.5" class="f delta"/>
+<rect x="300" y="104.38" width="7" height="68.5" rx="1.5" class="f delta"/>
+<rect x="300" y="174.49" width="7" height="28.71" rx="1.5" class="f delta dim"/>
+<rect x="310" y="34.8" width="7" height="24.9" rx="1.5" class="f delta dim"/>
+<rect x="310" y="61.3" width="7" height="29.49" rx="1.5" class="f delta"/>
+<rect x="310" y="92.39" width="7" height="27.42" rx="1.5" class="f delta"/>
+<rect x="310" y="121.41" width="7" height="26.49" rx="1.5" class="f delta dim"/>
+<rect x="310" y="149.5" width="7" height="29.49" rx="1.5" class="f delta dim"/>
+<rect x="310" y="180.59" width="7" height="22.61" rx="1.5" class="f delta dim"/>
+<rect x="320" y="34.8" width="7" height="43.67" rx="1.5" class="f delta"/>
+<rect x="320" y="80.07" width="7" height="42.85" rx="1.5" class="f delta"/>
+<rect x="320" y="124.52" width="7" height="31.84" rx="1.5" class="f delta dim"/>
+<rect x="320" y="157.96" width="7" height="45.24" rx="1.5" class="f delta dim"/>
+<rect x="330" y="34.8" width="7" height="43.09" rx="1.5" class="f delta"/>
+<rect x="330" y="79.49" width="7" height="42.76" rx="1.5" class="f delta"/>
+<rect x="330" y="123.85" width="7" height="36.73" rx="1.5" class="f delta dim"/>
+<rect x="330" y="162.18" width="7" height="41.02" rx="1.5" class="f delta dim"/>
+<rect x="340" y="34.8" width="7" height="28.07" rx="1.5" class="f delta"/>
+<rect x="340" y="64.47" width="7" height="16.63" rx="1.5" class="f delta"/>
+<rect x="340" y="82.7" width="7" height="31.58" rx="1.5" class="f delta"/>
+<rect x="340" y="115.88" width="7" height="11.77" rx="1.5" class="f delta dim"/>
+<rect x="340" y="129.25" width="7" height="20.49" rx="1.5" class="f delta dim"/>
+<rect x="340" y="151.34" width="7" height="21.35" rx="1.5" class="f delta dim"/>
+<rect x="340" y="174.29" width="7" height="28.91" rx="1.5" class="f delta dim"/>
+<rect x="350" y="34.8" width="7" height="21.03" rx="1.5" class="f delta dim"/>
+<rect x="350" y="57.43" width="7" height="38.34" rx="1.5" class="f delta"/>
+<rect x="350" y="97.37" width="7" height="37.7" rx="1.5" class="f delta"/>
+<rect x="350" y="136.67" width="7" height="28.28" rx="1.5" class="f delta dim"/>
+<rect x="350" y="166.54" width="7" height="36.66" rx="1.5" class="f delta dim"/>
+<rect x="360" y="34.8" width="7" height="18.57" rx="1.5" class="f delta dim"/>
+<rect x="360" y="54.97" width="7" height="36.13" rx="1.5" class="f delta"/>
+<rect x="360" y="92.7" width="7" height="5.94" rx="1.5" class="f delta"/>
+<rect x="360" y="100.24" width="7" height="28.52" rx="1.5" class="f delta"/>
+<rect x="360" y="130.35" width="7" height="29.27" rx="1.5" class="f delta dim"/>
+<rect x="360" y="161.22" width="7" height="10.93" rx="1.5" class="f delta dim"/>
+<rect x="360" y="173.75" width="7" height="29.45" rx="1.5" class="f delta dim"/>
+<rect x="370" y="34.8" width="7" height="21.16" rx="1.5" class="f delta dim"/>
+<rect x="370" y="57.56" width="7" height="33.18" rx="1.5" class="f delta"/>
+<rect x="370" y="92.35" width="7" height="5.5" rx="1.5" class="f delta"/>
+<rect x="370" y="99.45" width="7" height="32.02" rx="1.5" class="f delta"/>
+<rect x="370" y="133.07" width="7" height="27.17" rx="1.5" class="f delta dim"/>
+<rect x="370" y="161.85" width="7" height="23.25" rx="1.5" class="f delta dim"/>
+<rect x="370" y="186.7" width="7" height="16.5" rx="1.5" class="f delta dim"/>
+<rect x="380" y="34.8" width="7" height="31.16" rx="1.5" class="f delta"/>
+<rect x="380" y="67.56" width="7" height="24.45" rx="1.5" class="f delta"/>
+<rect x="380" y="93.61" width="7" height="26.41" rx="1.5" class="f delta"/>
+<rect x="380" y="121.61" width="7" height="23.93" rx="1.5" class="f delta dim"/>
+<rect x="380" y="147.14" width="7" height="35.43" rx="1.5" class="f delta dim"/>
+<rect x="380" y="184.17" width="7" height="19.03" rx="1.5" class="f delta dim"/>
+<text x="93" y="218" text-anchor="middle" class="soft" font-size="11.5">full</text>
+<text x="203" y="218" text-anchor="middle" class="soft" font-size="11.5">incrementals</text>
+<text x="338.5" y="218" text-anchor="middle" class="soft" font-size="11.5">deltas</text>
+<polyline points="70,236 382.2,236" class="s mute"/>
+<polygon points="387,236 381,232.7 381,239.3" class="h mute"/>
+<text x="393" y="236" text-anchor="start" class="soft" font-size="11">time</text>
+<polyline points="56,34 56,199.2" class="s mute"/>
+<polygon points="56,204 59.3,198 52.7,198" class="h mute"/>
+<text x="49" y="119" text-anchor="middle" class="soft" font-size="11" transform="rotate(-90 49 119)">keys</text>
+<rect x="65" y="61.2" width="327" height="52.7" rx="2" class="s hot thick"/>
+<polyline points="395,87.55 466.4,87.55" class="s hot"/>
+<polygon points="472,87.55 465,83.7 465,91.4" class="h hot"/>
+<text x="433.5" y="59.55" text-anchor="middle" class="tc hot b" font-size="12">requested</text>
+<text x="433.5" y="74.55" text-anchor="middle" class="tc hot b" font-size="12">range</text>
+<path d="M478,56.55 a52,7 0 0 1 104,0 v62 a52,7 0 0 1 -104,0 z" class="f read"/>
+<path d="M478,56.55 a52,7 0 0 0 104,0" class="s thin read"/>
+<text x="530" y="84.05" text-anchor="middle" class="" font-size="12.5">new server</text>
+<text x="530" y="99.05" text-anchor="middle" class="soft" font-size="10.5">this range only</text>
+</svg>
+</div>
+
+<div class="diagram" id="dg-chunk-skip">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 204" width="600" height="204" role="img" aria-label="Reading one sorted chunk: stop early, or skip to the one key you need">
+<title>Reading one sorted chunk: stop early, or skip to the one key you need</title>
+<text x="16" y="38" text-anchor="start" class="b" font-size="12.5">keys 0-10</text>
+<text x="16" y="55" text-anchor="start" class="note" font-size="12">stop early</text>
+<rect x="150" y="30" width="34" height="26" rx="3" class="f read"/>
+<rect x="186" y="30" width="384" height="26" rx="3" class="ghost"/>
+<text x="378" y="43" text-anchor="middle" class="note" font-size="12">never downloaded</text>
+<line x1="185" y1="22" x2="185" y2="64" class="s hot thick"/>
+<text x="150" y="70" text-anchor="middle" class="soft" font-size="11">0</text>
+<text x="185" y="70" text-anchor="middle" class="soft" font-size="11">10</text>
+<text x="570" y="70" text-anchor="end" class="soft" font-size="11">1000</text>
+<text x="16" y="128" text-anchor="start" class="b" font-size="12.5">key 999</text>
+<text x="16" y="145" text-anchor="start" class="note" font-size="12">worst case</text>
+<rect x="150" y="120" width="410" height="26" rx="3" class="f mute"/>
+<text x="355" y="133" text-anchor="middle" class="note" font-size="12">downloaded, then skipped</text>
+<rect x="562" y="120" width="8" height="26" rx="1.5" class="f solid read"/>
+<polyline points="566,98 566,111.2" class="s read"/>
+<polygon points="566,116 569.3,110 562.7,110" class="h read"/>
+<text x="150" y="160" text-anchor="middle" class="soft" font-size="11">0</text>
+<text x="566" y="160" text-anchor="end" class="soft" font-size="11">999</text>
+<text x="300" y="190" text-anchor="middle" class="note" font-size="12.5">small chunks keep the worst case cheap</text>
+</svg>
 </div>
 </div>
-<div id="outline-container-org3a768ab" class="outline-3">
-<h3 id="org3a768ab">Interlude 2: Superpowers</h3>
-<div class="outline-text-3" id="text-org3a768ab">
+</div>
+<div id="outline-container-orgf275856" class="outline-3">
+<h3 id="orgf275856">Interlude 2: Superpowers</h3>
+<div class="outline-text-3" id="text-orgf275856">
 <p>
 This ability to offer arbitrary ranges is a superpower for DSQL, as it allows
 DSQL to address operational problems in novel ways. For example, DSQL does not
@@ -739,6 +1157,57 @@ online autonomously, directly from S3, and the old one can continue to exist for
 as long as we&rsquo;d like.
 </p>
 
+<div class="diagram" id="dg-small-partitions">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 196" width="600" height="196" role="img" aria-label="One 100 GiB partition loads slowly; a hundred 1 GiB partitions load in parallel">
+<title>One 100 GiB partition loads slowly; a hundred 1 GiB partitions load in parallel</title>
+<text x="16" y="26" text-anchor="start" class="b" font-size="12.5">one 100 GiB</text>
+<text x="16" y="43" text-anchor="start" class="b" font-size="12.5">partition</text>
+<rect x="180" y="20" width="404" height="22" rx="3" class="plain"/>
+<rect x="180" y="20" width="120" height="22" rx="3" class="f read"/>
+<text x="576" y="31" text-anchor="end" class="note" font-size="12">15 minutes or more</text>
+<text x="16" y="96" text-anchor="start" class="b" font-size="12.5">100 × 1 GiB</text>
+<text x="16" y="113" text-anchor="start" class="b" font-size="12.5">partitions</text>
+<rect x="180" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="214" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="248" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="282" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="316" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="350" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="384" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="418" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="452" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="486" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="520" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="554" y="80" width="28" height="14" rx="2" class="f read"/>
+<rect x="180" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="214" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="248" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="282" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="316" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="350" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="384" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="418" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="452" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="486" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="520" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="554" y="100" width="28" height="14" rx="2" class="f read"/>
+<rect x="180" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="214" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="248" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="282" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="316" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="350" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="384" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="418" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="452" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="486" y="120" width="28" height="14" rx="2" class="f read"/>
+<rect x="520" y="120" width="28" height="14" rx="2" class="f read"/>
+<text x="568" y="127" text-anchor="middle" class="soft">…</text>
+<text x="382" y="160" text-anchor="middle" class="note" font-size="12.5">less data each, all at once, straight from S3</text>
+<text x="382" y="180" text-anchor="middle" class="note" font-size="12.5">the old partition keeps serving the whole time</text>
+</svg>
+</div>
+
 <p>
 The ability to dynamically reconfigure the system in response to usage is
 incredible. There simply isn&rsquo;t a need to make any one decision <i>now</i> to address
@@ -755,9 +1224,9 @@ of Snapshots to what it enables for scaling.
 </p>
 </div>
 </div>
-<div id="outline-container-orgb23414d" class="outline-3">
-<h3 id="orgb23414d">Backup Restore</h3>
-<div class="outline-text-3" id="text-orgb23414d">
+<div id="outline-container-orga2c29f6" class="outline-3">
+<h3 id="orga2c29f6">Backup Restore</h3>
+<div class="outline-text-3" id="text-orga2c29f6">
 <p>
 DSQL integrates with AWS Backup. This integration works by copying snapshots
 directly from DSQL&rsquo;s internal storage to the AWS Backup service when a Backup is
@@ -777,6 +1246,103 @@ Taking a Backup does not (and can not) impact the cluster being backed up, since
 the backup is literally not touching the query processors, journals, or storage
 servers. Yay for S3.
 </p>
+
+<div class="diagram" id="dg-backup">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 250" width="600" height="250" role="img" aria-label="A backup copies the latest full, its incrementals, and deltas up to the backup LSN">
+<title>A backup copies the latest full, its incrementals, and deltas up to the backup LSN</title>
+<rect x="60" y="44.8" width="46" height="34.88" rx="1.5" class="f full"/>
+<rect x="60" y="81.28" width="46" height="34.94" rx="1.5" class="f full"/>
+<rect x="60" y="117.82" width="46" height="48.4" rx="1.5" class="f full"/>
+<rect x="60" y="167.82" width="46" height="35.38" rx="1.5" class="f full"/>
+<rect x="115" y="44.8" width="36" height="67.15" rx="1.5" class="f incr"/>
+<rect x="115" y="113.55" width="36" height="16.83" rx="1.5" class="f incr"/>
+<rect x="115" y="131.98" width="36" height="71.22" rx="1.5" class="f incr"/>
+<rect x="155" y="44.8" width="36" height="17.67" rx="1.5" class="f incr"/>
+<rect x="155" y="64.07" width="36" height="43.34" rx="1.5" class="f incr"/>
+<rect x="155" y="109.01" width="36" height="16.87" rx="1.5" class="f incr"/>
+<rect x="155" y="127.48" width="36" height="41.81" rx="1.5" class="f incr"/>
+<rect x="155" y="170.89" width="36" height="32.31" rx="1.5" class="f incr"/>
+<rect x="195" y="44.8" width="36" height="39.29" rx="1.5" class="f incr"/>
+<rect x="195" y="85.69" width="36" height="66.63" rx="1.5" class="f incr"/>
+<rect x="195" y="153.92" width="36" height="49.28" rx="1.5" class="f incr"/>
+<rect x="235" y="44.8" width="36" height="67.42" rx="1.5" class="f incr"/>
+<rect x="235" y="113.82" width="36" height="17.99" rx="1.5" class="f incr"/>
+<rect x="235" y="133.41" width="36" height="69.79" rx="1.5" class="f incr"/>
+<rect x="280" y="44.8" width="7" height="33.74" rx="1.5" class="f delta"/>
+<rect x="280" y="80.14" width="7" height="29.18" rx="1.5" class="f delta"/>
+<rect x="280" y="110.92" width="7" height="17.06" rx="1.5" class="f delta"/>
+<rect x="280" y="129.58" width="7" height="43.81" rx="1.5" class="f delta"/>
+<rect x="280" y="174.99" width="7" height="28.21" rx="1.5" class="f delta"/>
+<rect x="290" y="44.8" width="7" height="53.64" rx="1.5" class="f delta"/>
+<rect x="290" y="100.04" width="7" height="8.65" rx="1.5" class="f delta"/>
+<rect x="290" y="110.29" width="7" height="64.38" rx="1.5" class="f delta"/>
+<rect x="290" y="176.27" width="7" height="26.93" rx="1.5" class="f delta"/>
+<rect x="300" y="44.8" width="7" height="23.34" rx="1.5" class="f delta"/>
+<rect x="300" y="69.74" width="7" height="27.66" rx="1.5" class="f delta"/>
+<rect x="300" y="99" width="7" height="25.71" rx="1.5" class="f delta"/>
+<rect x="300" y="126.31" width="7" height="24.84" rx="1.5" class="f delta"/>
+<rect x="300" y="152.75" width="7" height="27.66" rx="1.5" class="f delta"/>
+<rect x="300" y="182.02" width="7" height="21.18" rx="1.5" class="f delta"/>
+<rect x="310" y="44.8" width="7" height="41.01" rx="1.5" class="f delta"/>
+<rect x="310" y="87.41" width="7" height="40.23" rx="1.5" class="f delta"/>
+<rect x="310" y="129.25" width="7" height="29.87" rx="1.5" class="f delta"/>
+<rect x="310" y="160.72" width="7" height="42.48" rx="1.5" class="f delta"/>
+<rect x="320" y="44.8" width="7" height="40.46" rx="1.5" class="f delta"/>
+<rect x="320" y="86.86" width="7" height="40.15" rx="1.5" class="f delta"/>
+<rect x="320" y="128.61" width="7" height="34.48" rx="1.5" class="f delta"/>
+<rect x="320" y="164.69" width="7" height="38.51" rx="1.5" class="f delta"/>
+<rect x="330" y="44.8" width="7" height="26.33" rx="1.5" class="f delta"/>
+<rect x="330" y="72.73" width="7" height="15.56" rx="1.5" class="f delta"/>
+<rect x="330" y="89.89" width="7" height="29.63" rx="1.5" class="f delta"/>
+<rect x="330" y="121.11" width="7" height="10.98" rx="1.5" class="f delta"/>
+<rect x="330" y="133.7" width="7" height="19.19" rx="1.5" class="f delta"/>
+<rect x="330" y="154.49" width="7" height="20" rx="1.5" class="f delta"/>
+<rect x="330" y="176.09" width="7" height="27.11" rx="1.5" class="f delta"/>
+<rect x="340" y="44.8" width="7" height="19.7" rx="1.5" class="f delta"/>
+<rect x="340" y="66.1" width="7" height="35.99" rx="1.5" class="f delta"/>
+<rect x="340" y="103.69" width="7" height="35.39" rx="1.5" class="f delta"/>
+<rect x="340" y="140.67" width="7" height="26.52" rx="1.5" class="f delta"/>
+<rect x="340" y="168.79" width="7" height="34.41" rx="1.5" class="f delta"/>
+<rect x="350" y="44.8" width="7" height="17.38" rx="1.5" class="f delta dim"/>
+<rect x="350" y="63.78" width="7" height="33.92" rx="1.5" class="f delta dim"/>
+<rect x="350" y="99.29" width="7" height="5.49" rx="1.5" class="f delta dim"/>
+<rect x="350" y="106.39" width="7" height="26.74" rx="1.5" class="f delta dim"/>
+<rect x="350" y="134.73" width="7" height="27.46" rx="1.5" class="f delta dim"/>
+<rect x="350" y="163.79" width="7" height="10.19" rx="1.5" class="f delta dim"/>
+<rect x="350" y="175.58" width="7" height="27.62" rx="1.5" class="f delta dim"/>
+<rect x="360" y="44.8" width="7" height="19.83" rx="1.5" class="f delta dim"/>
+<rect x="360" y="66.23" width="7" height="31.14" rx="1.5" class="f delta dim"/>
+<rect x="360" y="98.96" width="7" height="5.09" rx="1.5" class="f delta dim"/>
+<rect x="360" y="105.65" width="7" height="30.04" rx="1.5" class="f delta dim"/>
+<rect x="360" y="137.29" width="7" height="25.48" rx="1.5" class="f delta dim"/>
+<rect x="360" y="164.37" width="7" height="21.79" rx="1.5" class="f delta dim"/>
+<rect x="360" y="187.76" width="7" height="15.44" rx="1.5" class="f delta dim"/>
+<rect x="370" y="44.8" width="7" height="29.23" rx="1.5" class="f delta dim"/>
+<rect x="370" y="75.63" width="7" height="22.91" rx="1.5" class="f delta dim"/>
+<rect x="370" y="100.15" width="7" height="24.76" rx="1.5" class="f delta dim"/>
+<rect x="370" y="126.5" width="7" height="22.43" rx="1.5" class="f delta dim"/>
+<rect x="370" y="150.53" width="7" height="33.25" rx="1.5" class="f delta dim"/>
+<rect x="370" y="185.39" width="7" height="17.81" rx="1.5" class="f delta dim"/>
+<text x="83" y="218" text-anchor="middle" class="soft" font-size="11.5">full</text>
+<text x="193" y="218" text-anchor="middle" class="soft" font-size="11.5">incrementals</text>
+<text x="328.5" y="218" text-anchor="middle" class="soft" font-size="11.5">deltas</text>
+<polyline points="60,236 372.2,236" class="s mute"/>
+<polygon points="377,236 371,232.7 371,239.3" class="h mute"/>
+<text x="383" y="236" text-anchor="start" class="soft" font-size="11">time</text>
+<polyline points="46,44 46,199.2" class="s mute"/>
+<polygon points="46,204 49.3,198 42.7,198" class="h mute"/>
+<text x="39" y="124" text-anchor="middle" class="soft" font-size="11" transform="rotate(-90 39 124)">keys</text>
+<line x1="348.5" y1="30" x2="348.5" y2="208" class="s hot thick"/>
+<text x="348.5" y="18" text-anchor="middle" class="tc hot b" font-size="12">backup LSN</text>
+<polyline points="385,124 440.4,124" class="s hot"/>
+<polygon points="446,124 439,120.15 439,127.85" class="h hot"/>
+<text x="415.5" y="112" text-anchor="middle" class="note" font-size="12">copy</text>
+<rect x="450" y="94" width="134" height="60" rx="3" class="box"/>
+<text x="517" y="124" text-anchor="middle" class="" font-size="12"></text>
+<text x="517" y="115" text-anchor="middle" class="b" font-size="12.5">AWS Backup</text>
+<text x="517" y="134" text-anchor="middle" class="soft" font-size="11.5">vault</text>
+</svg>
+</div>
 
 <p>
 Once in AWS Backup (AWSB), customers can use the features of AWSB such as
@@ -807,9 +1373,9 @@ provides sub-linear Restore times.
 </p>
 </div>
 </div>
-<div id="outline-container-org7b5ec23" class="outline-3">
-<h3 id="org7b5ec23">Point-in-time Recovery</h3>
-<div class="outline-text-3" id="text-org7b5ec23">
+<div id="outline-container-orgc101dd5" class="outline-3">
+<h3 id="orgc101dd5">Point-in-time Recovery</h3>
+<div class="outline-text-3" id="text-orgc101dd5">
 <p>
 Once an incremental has processed a range of deltas, the deltas are redundant
 and can be deleted. Similarly, full snapshots make incrementals redundant. Of
@@ -826,6 +1392,62 @@ load incrementals up until 5 minutes ago, after which it will load deltas, so
 that it can always answer queries for older transactions.
 </p>
 
+<div class="diagram" id="dg-retention">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 168" width="600" height="168" role="img" aria-label="Covered deltas and older snapshots are deleted, except the last five minutes of deltas">
+<title>Covered deltas and older snapshots are deleted, except the last five minutes of deltas</title>
+<rect x="97" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="113.27" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="129.53" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="145.8" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="162.07" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="178.33" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="194.6" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="210.87" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="227.13" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="243.4" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="259.67" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="275.93" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="292.2" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="308.47" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="324.73" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="341" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="357.27" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="373.53" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="389.8" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="406.07" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="422.33" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="438.6" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="454.87" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="471.13" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="487.4" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="503.67" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="519.93" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="536.2" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="552.47" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="568.73" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="97.5" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="146.3" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="195.1" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="243.9" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="292.7" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="341.5" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="390.3" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="439.1" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="487.9" y="36" width="45.8" height="20" rx="1.5" class="f incr"/>
+<rect x="92.5" y="31" width="7" height="30" rx="1.5" class="ghost"/>
+<rect x="482.9" y="31" width="7" height="30" rx="1.5" class="f solid full"/>
+<text x="86" y="46" text-anchor="end" class="soft" font-size="11">snapshots</text>
+<text x="86" y="80" text-anchor="end" class="soft" font-size="11">deltas</text>
+<text x="96" y="16" text-anchor="start" class="note" font-size="12">deleted once something newer covers them</text>
+<text x="584" y="16" text-anchor="end" class="soft" font-size="11">now</text>
+<polyline points="502.67,96 502.67,102 584,102 584,96" class="s thin hot"/>
+<text x="584" y="118" text-anchor="end" class="note tc hot" font-size="12">last 5 minutes of deltas: kept for running transactions</text>
+<polyline points="96,140 579.2,140" class="s mute"/>
+<polygon points="584,140 578,136.7 578,143.3" class="h mute"/>
+<text x="584" y="153" text-anchor="end" class="soft" font-size="11">time</text>
+</svg>
+</div>
+
 <p>
 <b>Point-in-time Recovery</b> (PITR) is another case where DSQL must retain older
 transactions. PITR allows customers to set a retention window, which tells
@@ -839,6 +1461,75 @@ must not load past the restore point:
 <li>Load any incrementals after that snapshot <i>but before the restore point</i></li>
 <li>Load deltas <i>up to the restore point</i></li>
 </ol>
+
+<div class="diagram" id="dg-pitr">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 176" width="600" height="176" role="img" aria-label="PITR: the retention window starts at a full; restore to any point inside it">
+<title>PITR: the retention window starts at a full; restore to any point inside it</title>
+<rect x="97" y="104" width="11.56" height="20" rx="1.5" class="ghost"/>
+<rect x="110.56" y="104" width="11.56" height="20" rx="1.5" class="ghost"/>
+<rect x="124.11" y="104" width="11.56" height="20" rx="1.5" class="ghost"/>
+<rect x="137.67" y="104" width="11.56" height="20" rx="1.5" class="ghost"/>
+<rect x="151.22" y="104" width="11.56" height="20" rx="1.5" class="ghost"/>
+<rect x="164.78" y="104" width="11.56" height="20" rx="1.5" class="ghost"/>
+<rect x="178.33" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="191.89" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="205.44" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="219" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="232.56" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="246.11" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="259.67" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="273.22" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="286.78" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="300.33" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="313.89" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="327.44" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="341" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="354.56" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="368.11" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="381.67" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="395.22" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="408.78" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="422.33" y="104" width="11.56" height="20" rx="1.5" class="f delta solid"/>
+<rect x="435.89" y="104" width="11.56" height="20" rx="1.5" class="f delta solid"/>
+<rect x="449.44" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="463" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="476.56" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="490.11" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="503.67" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="517.22" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="530.78" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="544.33" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="557.89" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="571.44" y="104" width="11.56" height="20" rx="1.5" class="f delta dim"/>
+<rect x="97.5" y="70" width="37.67" height="20" rx="1.5" class="ghost"/>
+<rect x="138.17" y="70" width="37.67" height="20" rx="1.5" class="ghost"/>
+<rect x="178.83" y="70" width="37.67" height="20" rx="1.5" class="f incr dim"/>
+<rect x="219.5" y="70" width="37.67" height="20" rx="1.5" class="f incr dim"/>
+<rect x="260.17" y="70" width="37.67" height="20" rx="1.5" class="f incr dim"/>
+<rect x="300.83" y="70" width="37.67" height="20" rx="1.5" class="f incr dim"/>
+<rect x="341.5" y="70" width="37.67" height="20" rx="1.5" class="f incr solid"/>
+<rect x="382.17" y="70" width="37.67" height="20" rx="1.5" class="f incr solid"/>
+<rect x="422.83" y="70" width="37.67" height="20" rx="1.5" class="f incr dim"/>
+<rect x="463.5" y="70" width="37.67" height="20" rx="1.5" class="f incr dim"/>
+<rect x="504.17" y="70" width="37.67" height="20" rx="1.5" class="f incr dim"/>
+<rect x="173.83" y="65" width="7" height="30" rx="1.5" class="f solid full dim"/>
+<rect x="336.5" y="65" width="7" height="30" rx="1.5" class="f solid full"/>
+<text x="86" y="80" text-anchor="end" class="soft" font-size="11">snapshots</text>
+<text x="86" y="114" text-anchor="end" class="soft" font-size="11">deltas</text>
+<polyline points="173.83,42 173.83,36 584,36 584,42" class="s thin ink"/>
+<text x="380.67" y="22" text-anchor="middle" class="note" font-size="12">retention window: every snapshot and delta kept</text>
+<text x="96" y="146" text-anchor="start" class="note" font-size="11.5">before the</text>
+<text x="96" y="161" text-anchor="start" class="note" font-size="11.5">window: deleted</text>
+<line x1="448.44" y1="46" x2="448.44" y2="140" class="s hot thick"/>
+<text x="448.44" y="162" text-anchor="middle" class="tc hot b" font-size="12">restore point</text>
+<circle cx="340" cy="52" r="8" class="f solid hot"/>
+<text x="340" y="52.5" text-anchor="middle" class="b onfill" font-size="10">1</text>
+<circle cx="380.67" cy="52" r="8" class="f solid hot"/>
+<text x="380.67" y="52.5" text-anchor="middle" class="b onfill" font-size="10">2</text>
+<circle cx="434.89" cy="140" r="8" class="f solid hot"/>
+<text x="434.89" y="140.5" text-anchor="middle" class="b onfill" font-size="10">3</text>
+</svg>
+</div>
 
 <p>
 Unlike Backup Restore, PITR has no &ldquo;backup&rdquo; phase. A new cluster can be created
@@ -854,14 +1545,88 @@ in time, and then proceeds to write its own new deltas, incrementals, and fulls
 as it runs its own transactions.
 </p>
 
+<div class="diagram" id="dg-fork">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 222" width="600" height="222" role="img" aria-label="A PITR fork: the new cluster starts from the old one&#x27;s history, copying nothing">
+<title>A PITR fork: the new cluster starts from the old one&#x27;s history, copying nothing</title>
+<rect x="121" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="136.47" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="151.93" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="167.4" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="182.87" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="198.33" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="213.8" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="229.27" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="244.73" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="260.2" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="275.67" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="291.13" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="306.6" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="322.07" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="337.53" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="353" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="368.47" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="383.93" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="399.4" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="414.87" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="430.33" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="445.8" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="461.27" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="476.73" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="492.2" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="507.67" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="523.13" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="538.6" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="554.07" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="569.53" y="58" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="121.5" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="167.9" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="214.3" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="260.7" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="307.1" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="353.5" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="399.9" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="446.3" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="492.7" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="539.1" y="30" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="116.5" y="25" width="7" height="28" rx="1.5" class="f solid full"/>
+<rect x="302.1" y="25" width="7" height="28" rx="1.5" class="f solid full"/>
+<rect x="487.7" y="25" width="7" height="28" rx="1.5" class="f solid full"/>
+<text x="16" y="48" text-anchor="start" class="b" font-size="12.5">source</text>
+<text x="16" y="65" text-anchor="start" class="note" font-size="12">keeps running</text>
+<rect x="399.4" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="414.87" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="430.33" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="445.8" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="461.27" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="476.73" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="492.2" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="507.67" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="523.13" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="538.6" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="554.07" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="569.53" y="168" width="13.47" height="18" rx="1.5" class="f delta"/>
+<rect x="399.9" y="140" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="446.3" y="140" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="492.7" y="140" width="43.4" height="18" rx="1.5" class="f incr"/>
+<rect x="539.1" y="140" width="43.4" height="18" rx="1.5" class="f incr"/>
+<text x="16" y="158" text-anchor="start" class="b" font-size="12.5">new cluster</text>
+<text x="16" y="175" text-anchor="start" class="note" font-size="12">its own deltas</text>
+<line x1="398.4" y1="20" x2="398.4" y2="196" class="s hot thick"/>
+<text x="398.4" y="208" text-anchor="middle" class="tc hot b" font-size="12">fork point</text>
+<polyline points="390.4,112 129.6,112" class="s hot dash"/>
+<polygon points="124,112 131,115.85 131,108.15" class="h hot"/>
+<text x="259.2" y="126" text-anchor="middle" class="note tc hot" font-size="12">reads the source&#x27;s history: nothing copied</text>
+</svg>
+</div>
+
 <p>
 <i>Note: PITR will be Generally Available in the next few weeks.</i>
 </p>
 </div>
 </div>
-<div id="outline-container-orgec52b7d" class="outline-3">
-<h3 id="orgec52b7d">DDL</h3>
-<div class="outline-text-3" id="text-orgec52b7d">
+<div id="outline-container-org065c3a7" class="outline-3">
+<h3 id="org065c3a7">DDL</h3>
+<div class="outline-text-3" id="text-org065c3a7">
 <p>
 Snapshots also power DDL (schema changes). Consider building a unique index on a
 table that is receiving a large number of new writes:
@@ -923,6 +1688,28 @@ The index gets its own <code>oid</code>, and the mapping from the indexed value 
 the primary key (1) is stored as a new key-value.
 </p>
 
+<div class="diagram" id="dg-index-kv">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 184" width="600" height="184" role="img" aria-label="An INSERT writes two key-values: the row, and its index entry">
+<title>An INSERT writes two key-values: the row, and its index entry</title>
+<rect x="60" y="12" width="480" height="32" rx="3" class="box"/>
+<text x="300" y="28" text-anchor="middle" class="" font-size="11.5">INSERT INTO my_table (id, my_column) VALUES (1, 100);</text>
+<rect x="16" y="104" width="272" height="46" rx="3" class="box"/>
+<rect x="294" y="104" width="22" height="46" rx="3" class="ghost"/>
+<rect x="322" y="104" width="262" height="46" rx="3" class="box"/>
+<text x="152" y="92" text-anchor="middle" class="soft" font-size="11.5">my_table · $table_oid</text>
+<text x="453" y="92" text-anchor="middle" class="soft" font-size="11.5">my_index_name · $index_oid</text>
+<rect x="32" y="113" width="240" height="28" rx="3" class="f hot"/>
+<text x="152" y="127" text-anchor="middle" class="" font-size="11.5">$table_oid/1 → (1, 100)</text>
+<rect x="336" y="113" width="234" height="28" rx="3" class="f hot"/>
+<text x="453" y="127" text-anchor="middle" class="" font-size="11.5">$index_oid/100 → (1)</text>
+<polyline points="220,44 156.95,77.38" class="s hot"/>
+<polygon points="152,80 159.99,80.13 156.39,73.32" class="h hot"/>
+<polyline points="380,44 447.98,77.52" class="s hot"/>
+<polygon points="453,80 448.42,73.45 445.02,80.36" class="h hot"/>
+<text x="300" y="172" text-anchor="middle" class="note" font-size="12">the index gets its own oid, so its entries sort into their own range</text>
+</svg>
+</div>
+
 <p>
 This maintenance starts <i>immediately</i> upon initiating the index build. Or, put
 another way, it starts after the LSN that initiated the build. This is
@@ -936,6 +1723,93 @@ the build, and produces the index mappings for each tuple that already existed.
 The result of this process is a <i>new full snapshot</i> that can be inserted back
 into S3 as if it existed all along. This step is known as backfill.
 </p>
+
+<div class="diagram" id="dg-ddl">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 272" width="600" height="272" role="img" aria-label="An async index build: live maintenance after the start LSN, backfill from snapshots before it">
+<title>An async index build: live maintenance after the start LSN, backfill from snapshots before it</title>
+<line x1="16" y1="250" x2="584" y2="250" class="s mute"/>
+<text x="584" y="262" text-anchor="end" class="soft" font-size="11">LSN</text>
+<line x1="332" y1="26" x2="332" y2="254" class="s hot thick"/>
+<text x="332" y="14" text-anchor="middle" class="tc hot b" font-size="12">build starts</text>
+<text x="462" y="44" text-anchor="middle" class="b" font-size="12.5">maintained live</text>
+<rect x="350" y="62" width="70" height="64" rx="3" class="plain"/>
+<rect x="356" y="68" width="58" height="24" rx="3" class="box"/>
+<text x="385" y="80" text-anchor="middle" class="" font-size="11">row</text>
+<rect x="356" y="96" width="58" height="24" rx="3" class="f hot"/>
+<text x="385" y="108" text-anchor="middle" class="" font-size="11">index</text>
+<rect x="428" y="62" width="70" height="64" rx="3" class="plain"/>
+<rect x="434" y="68" width="58" height="24" rx="3" class="box"/>
+<text x="463" y="80" text-anchor="middle" class="" font-size="11">row</text>
+<rect x="434" y="96" width="58" height="24" rx="3" class="f hot"/>
+<text x="463" y="108" text-anchor="middle" class="" font-size="11">index</text>
+<rect x="506" y="62" width="70" height="64" rx="3" class="plain"/>
+<rect x="512" y="68" width="58" height="24" rx="3" class="box"/>
+<text x="541" y="80" text-anchor="middle" class="" font-size="11">row</text>
+<rect x="512" y="96" width="58" height="24" rx="3" class="f hot"/>
+<text x="541" y="108" text-anchor="middle" class="" font-size="11">index</text>
+<text x="462" y="144" text-anchor="middle" class="note" font-size="12">each new write also</text>
+<text x="462" y="160" text-anchor="middle" class="note" font-size="12">writes its index entry</text>
+<text x="140" y="44" text-anchor="middle" class="soft" font-size="11.5">the table, as of the start</text>
+<rect x="40" y="58.8" width="34" height="21.83" rx="1.5" class="f full"/>
+<rect x="40" y="82.23" width="34" height="23.69" rx="1.5" class="f full"/>
+<rect x="40" y="107.52" width="34" height="26.77" rx="1.5" class="f full"/>
+<rect x="40" y="135.89" width="34" height="17.31" rx="1.5" class="f full"/>
+<rect x="83" y="58.8" width="28" height="21.36" rx="1.5" class="f incr"/>
+<rect x="83" y="81.76" width="28" height="31.11" rx="1.5" class="f incr"/>
+<rect x="83" y="114.47" width="28" height="8.03" rx="1.5" class="f incr"/>
+<rect x="83" y="124.1" width="28" height="29.1" rx="1.5" class="f incr"/>
+<rect x="115" y="58.8" width="28" height="17.18" rx="1.5" class="f incr"/>
+<rect x="115" y="77.58" width="28" height="19.99" rx="1.5" class="f incr"/>
+<rect x="115" y="99.17" width="28" height="10.21" rx="1.5" class="f incr"/>
+<rect x="115" y="110.98" width="28" height="22.1" rx="1.5" class="f incr"/>
+<rect x="115" y="134.68" width="28" height="18.52" rx="1.5" class="f incr"/>
+<rect x="147" y="58.8" width="28" height="18.61" rx="1.5" class="f incr"/>
+<rect x="147" y="79.01" width="28" height="51.11" rx="1.5" class="f incr"/>
+<rect x="147" y="131.72" width="28" height="21.48" rx="1.5" class="f incr"/>
+<rect x="184" y="58.8" width="6" height="24.23" rx="1.5" class="f delta"/>
+<rect x="184" y="84.63" width="6" height="18.57" rx="1.5" class="f delta"/>
+<rect x="184" y="104.81" width="6" height="23.49" rx="1.5" class="f delta"/>
+<rect x="184" y="129.9" width="6" height="23.3" rx="1.5" class="f delta"/>
+<rect x="193" y="58.8" width="6" height="19.49" rx="1.5" class="f delta"/>
+<rect x="193" y="79.89" width="6" height="20.8" rx="1.5" class="f delta"/>
+<rect x="193" y="102.29" width="6" height="5.8" rx="1.5" class="f delta"/>
+<rect x="193" y="109.69" width="6" height="17.18" rx="1.5" class="f delta"/>
+<rect x="193" y="128.47" width="6" height="24.73" rx="1.5" class="f delta"/>
+<rect x="202" y="58.8" width="6" height="19.13" rx="1.5" class="f delta"/>
+<rect x="202" y="79.53" width="6" height="20.34" rx="1.5" class="f delta"/>
+<rect x="202" y="101.47" width="6" height="10.66" rx="1.5" class="f delta"/>
+<rect x="202" y="113.73" width="6" height="21.67" rx="1.5" class="f delta"/>
+<rect x="202" y="137" width="6" height="16.2" rx="1.5" class="f delta"/>
+<rect x="211" y="58.8" width="6" height="17.89" rx="1.5" class="f delta"/>
+<rect x="211" y="78.29" width="6" height="19.46" rx="1.5" class="f delta"/>
+<rect x="211" y="99.35" width="6" height="15.44" rx="1.5" class="f delta"/>
+<rect x="211" y="116.4" width="6" height="20.1" rx="1.5" class="f delta"/>
+<rect x="211" y="138.1" width="6" height="15.1" rx="1.5" class="f delta"/>
+<rect x="220" y="58.8" width="6" height="13.81" rx="1.5" class="f delta"/>
+<rect x="220" y="74.21" width="6" height="9.39" rx="1.5" class="f delta"/>
+<rect x="220" y="85.21" width="6" height="13.7" rx="1.5" class="f delta"/>
+<rect x="220" y="100.51" width="6" height="16.29" rx="1.5" class="f delta"/>
+<rect x="220" y="118.39" width="6" height="2.81" rx="1.5" class="f delta"/>
+<rect x="220" y="122.8" width="6" height="13.99" rx="1.5" class="f delta"/>
+<rect x="220" y="138.39" width="6" height="14.81" rx="1.5" class="f delta"/>
+<rect x="229" y="58.8" width="6" height="17.8" rx="1.5" class="f delta"/>
+<rect x="229" y="78.2" width="6" height="10.18" rx="1.5" class="f delta"/>
+<rect x="229" y="89.98" width="6" height="25.79" rx="1.5" class="f delta"/>
+<rect x="229" y="117.37" width="6" height="10.61" rx="1.5" class="f delta"/>
+<rect x="229" y="129.58" width="6" height="23.62" rx="1.5" class="f delta"/>
+<polyline points="140,160 140,178.4" class="s ink"/>
+<polygon points="140,184 143.85,177 136.15,177" class="h ink"/>
+<rect x="84" y="188" width="112" height="32" rx="3" class="box"/>
+<text x="140" y="204" text-anchor="middle" class="b" font-size="12.5">backfill</text>
+<text x="140" y="234" text-anchor="middle" class="note" font-size="12">a separate fleet, reading S3</text>
+<rect x="272" y="58" width="46" height="26" rx="1.5" class="f full"/>
+<rect x="272" y="86" width="46" height="34" rx="1.5" class="f full"/>
+<rect x="272" y="122" width="46" height="32" rx="1.5" class="f full"/>
+<text x="295" y="44" text-anchor="middle" class="tc full b" font-size="11.5">index</text>
+<polyline points="196,204 289.88,162.27" class="s full"/>
+<polygon points="295,160 287.04,159.32 290.17,166.36" class="h full"/>
+</svg>
+</div>
 
 <p>
 For unique indexes (and some other cases), DSQL will need to fully validate the
@@ -960,7 +1834,31 @@ cheaply, with minimal memory:
 </code></pre>
 </div>
 
-<aside id="org4e16dc1">
+<div class="diagram" id="dg-unique">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 236" width="600" height="236" role="img" aria-label="Validating a unique index: duplicates are neighbours in sorted order">
+<title>Validating a unique index: duplicates are neighbours in sorted order</title>
+<text x="270" y="14" text-anchor="middle" class="note" font-size="12">backfill output, sorted by index key</text>
+<rect x="170" y="30" width="200" height="26" rx="3" class="f full"/>
+<text x="270" y="43" text-anchor="middle" class="" font-size="12">98 → pk 4</text>
+<rect x="170" y="62" width="200" height="26" rx="3" class="f full"/>
+<text x="270" y="75" text-anchor="middle" class="" font-size="12">99 → pk 12</text>
+<rect x="170" y="94" width="200" height="26" rx="3" class="f bad"/>
+<text x="270" y="107" text-anchor="middle" class="" font-size="12">100 → pk 1</text>
+<rect x="170" y="126" width="200" height="26" rx="3" class="f bad"/>
+<text x="270" y="139" text-anchor="middle" class="" font-size="12">100 → pk 9</text>
+<rect x="170" y="158" width="200" height="26" rx="3" class="f full"/>
+<text x="270" y="171" text-anchor="middle" class="" font-size="12">101 → pk 3</text>
+<rect x="170" y="190" width="200" height="26" rx="3" class="f full"/>
+<text x="270" y="203" text-anchor="middle" class="" font-size="12">105 → pk 7</text>
+<text x="156" y="107" text-anchor="end" class="soft" font-size="11.5">prev</text>
+<text x="156" y="139" text-anchor="end" class="soft" font-size="11.5">next</text>
+<polyline points="374,94 380,94 380,152 374,152" class="s thin bad"/>
+<text x="392" y="108" text-anchor="start" class="note" font-size="12">same key, different pk:</text>
+<text x="392" y="138" text-anchor="start" class="tc bad b" font-size="12.5">duplicate</text>
+</svg>
+</div>
+
+<aside id="org7198ca2">
 <p>
 There&rsquo;s a bit more going on with completing a build, as the maintenance records
 also have to be checked.
@@ -980,6 +1878,67 @@ process a range of chunks, then merge-sort their mappings together. This allows
 DSQL to quickly build indexes even over very large tables.
 </p>
 
+<div class="diagram" id="dg-parallel-backfill">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 222" width="600" height="222" role="img" aria-label="Backfill in parallel: each worker sorts its chunks, then the runs are merged">
+<title>Backfill in parallel: each worker sorts its chunks, then the runs are merged</title>
+<rect x="16" y="20" width="110" height="32" rx="3" class="f incr"/>
+<text x="71" y="36" text-anchor="middle" class="" font-size="11.5">chunks 1-3</text>
+<polyline points="126,36 144.4,36" class="s ink"/>
+<polygon points="150,36 143,32.15 143,39.85" class="h ink"/>
+<rect x="154" y="20" width="96" height="32" rx="3" class="f read"/>
+<text x="202" y="36" text-anchor="middle" class="" font-size="11.5">worker 1</text>
+<polyline points="250,36 268.4,36" class="s ink"/>
+<polygon points="274,36 267,32.15 267,39.85" class="h ink"/>
+<rect x="278" y="20" width="96" height="32" rx="3" class="f full"/>
+<text x="326" y="36" text-anchor="middle" class="" font-size="11.5">sorted run</text>
+<polyline points="374,36 410.99,94.17" class="s ink"/>
+<polygon points="414,98.9 413.49,90.93 406.99,95.06" class="h ink"/>
+<rect x="16" y="68" width="110" height="32" rx="3" class="f incr"/>
+<text x="71" y="84" text-anchor="middle" class="" font-size="11.5">chunks 4-6</text>
+<polyline points="126,84 144.4,84" class="s ink"/>
+<polygon points="150,84 143,80.15 143,87.85" class="h ink"/>
+<rect x="154" y="68" width="96" height="32" rx="3" class="f read"/>
+<text x="202" y="84" text-anchor="middle" class="" font-size="11.5">worker 2</text>
+<polyline points="250,84 268.4,84" class="s ink"/>
+<polygon points="274,84 267,80.15 267,87.85" class="h ink"/>
+<rect x="278" y="68" width="96" height="32" rx="3" class="f full"/>
+<text x="326" y="84" text-anchor="middle" class="" font-size="11.5">sorted run</text>
+<polyline points="374,84 409.1,103.39" class="s ink"/>
+<polygon points="414,106.1 409.73,99.34 406.01,106.08" class="h ink"/>
+<rect x="16" y="116" width="110" height="32" rx="3" class="f incr"/>
+<text x="71" y="132" text-anchor="middle" class="" font-size="11.5">chunks 7-9</text>
+<polyline points="126,132 144.4,132" class="s ink"/>
+<polygon points="150,132 143,128.15 143,135.85" class="h ink"/>
+<rect x="154" y="116" width="96" height="32" rx="3" class="f read"/>
+<text x="202" y="132" text-anchor="middle" class="" font-size="11.5">worker 3</text>
+<polyline points="250,132 268.4,132" class="s ink"/>
+<polygon points="274,132 267,128.15 267,135.85" class="h ink"/>
+<rect x="278" y="116" width="96" height="32" rx="3" class="f full"/>
+<text x="326" y="132" text-anchor="middle" class="" font-size="11.5">sorted run</text>
+<polyline points="374,132 408.93,115.67" class="s ink"/>
+<polygon points="414,113.3 406.03,112.78 409.29,119.75" class="h ink"/>
+<rect x="16" y="164" width="110" height="32" rx="3" class="f incr"/>
+<text x="71" y="180" text-anchor="middle" class="" font-size="11.5">chunks 10-12</text>
+<polyline points="126,180 144.4,180" class="s ink"/>
+<polygon points="150,180 143,176.15 143,183.85" class="h ink"/>
+<rect x="154" y="164" width="96" height="32" rx="3" class="f read"/>
+<text x="202" y="180" text-anchor="middle" class="" font-size="11.5">worker 4</text>
+<polyline points="250,180 268.4,180" class="s ink"/>
+<polygon points="274,180 267,176.15 267,183.85" class="h ink"/>
+<rect x="278" y="164" width="96" height="32" rx="3" class="f full"/>
+<text x="326" y="180" text-anchor="middle" class="" font-size="11.5">sorted run</text>
+<polyline points="374,180 410.88,125.15" class="s ink"/>
+<polygon points="414,120.5 406.9,124.16 413.29,128.46" class="h ink"/>
+<rect x="418" y="94" width="76" height="34" rx="3" class="box"/>
+<text x="456" y="111" text-anchor="middle" class="b" font-size="12.5">merge</text>
+<polyline points="494,111 506.4,111" class="s ink"/>
+<polygon points="512,111 505,107.15 505,114.85" class="h ink"/>
+<rect x="516" y="74" width="68" height="74" rx="3" class="f full"/>
+<text x="550" y="101" text-anchor="middle" class="" font-size="12">index</text>
+<text x="550" y="120" text-anchor="middle" class="" font-size="12">full</text>
+</svg>
+</div>
+
 <p>
 DSQL&rsquo;s first DDL system did not work like this. Instead, the backfill phase ran
 on special query processors, queried storage for existing rows, and wrote the
@@ -989,9 +1948,9 @@ over to the new system, and are incredibly excited by the numbers we&rsquo;re se
 </p>
 </div>
 </div>
-<div id="outline-container-org871fa75" class="outline-3">
-<h3 id="org871fa75">Summary</h3>
-<div class="outline-text-3" id="text-org871fa75">
+<div id="outline-container-orgceb155d" class="outline-3">
+<h3 id="orgceb155d">Summary</h3>
+<div class="outline-text-3" id="text-orgceb155d">
 <p>
 Snapshots are a critical building block in DSQL. Snapshots compact away older
 tuple versions, improving both cost and performance.

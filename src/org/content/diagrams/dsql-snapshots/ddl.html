@@ -1,0 +1,86 @@
+<div class="diagram" id="dg-ddl">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 272" width="600" height="272" role="img" aria-label="An async index build: live maintenance after the start LSN, backfill from snapshots before it">
+<title>An async index build: live maintenance after the start LSN, backfill from snapshots before it</title>
+<line x1="16" y1="250" x2="584" y2="250" class="s mute"/>
+<text x="584" y="262" text-anchor="end" class="soft" font-size="11">LSN</text>
+<line x1="332" y1="26" x2="332" y2="254" class="s hot thick"/>
+<text x="332" y="14" text-anchor="middle" class="tc hot b" font-size="12">build starts</text>
+<text x="462" y="44" text-anchor="middle" class="b" font-size="12.5">maintained live</text>
+<rect x="350" y="62" width="70" height="64" rx="3" class="plain"/>
+<rect x="356" y="68" width="58" height="24" rx="3" class="box"/>
+<text x="385" y="80" text-anchor="middle" class="" font-size="11">row</text>
+<rect x="356" y="96" width="58" height="24" rx="3" class="f hot"/>
+<text x="385" y="108" text-anchor="middle" class="" font-size="11">index</text>
+<rect x="428" y="62" width="70" height="64" rx="3" class="plain"/>
+<rect x="434" y="68" width="58" height="24" rx="3" class="box"/>
+<text x="463" y="80" text-anchor="middle" class="" font-size="11">row</text>
+<rect x="434" y="96" width="58" height="24" rx="3" class="f hot"/>
+<text x="463" y="108" text-anchor="middle" class="" font-size="11">index</text>
+<rect x="506" y="62" width="70" height="64" rx="3" class="plain"/>
+<rect x="512" y="68" width="58" height="24" rx="3" class="box"/>
+<text x="541" y="80" text-anchor="middle" class="" font-size="11">row</text>
+<rect x="512" y="96" width="58" height="24" rx="3" class="f hot"/>
+<text x="541" y="108" text-anchor="middle" class="" font-size="11">index</text>
+<text x="462" y="144" text-anchor="middle" class="note" font-size="12">each new write also</text>
+<text x="462" y="160" text-anchor="middle" class="note" font-size="12">writes its index entry</text>
+<text x="140" y="44" text-anchor="middle" class="soft" font-size="11.5">the table, as of the start</text>
+<rect x="40" y="58.8" width="34" height="21.83" rx="1.5" class="f full"/>
+<rect x="40" y="82.23" width="34" height="23.69" rx="1.5" class="f full"/>
+<rect x="40" y="107.52" width="34" height="26.77" rx="1.5" class="f full"/>
+<rect x="40" y="135.89" width="34" height="17.31" rx="1.5" class="f full"/>
+<rect x="83" y="58.8" width="28" height="21.36" rx="1.5" class="f incr"/>
+<rect x="83" y="81.76" width="28" height="31.11" rx="1.5" class="f incr"/>
+<rect x="83" y="114.47" width="28" height="8.03" rx="1.5" class="f incr"/>
+<rect x="83" y="124.1" width="28" height="29.1" rx="1.5" class="f incr"/>
+<rect x="115" y="58.8" width="28" height="17.18" rx="1.5" class="f incr"/>
+<rect x="115" y="77.58" width="28" height="19.99" rx="1.5" class="f incr"/>
+<rect x="115" y="99.17" width="28" height="10.21" rx="1.5" class="f incr"/>
+<rect x="115" y="110.98" width="28" height="22.1" rx="1.5" class="f incr"/>
+<rect x="115" y="134.68" width="28" height="18.52" rx="1.5" class="f incr"/>
+<rect x="147" y="58.8" width="28" height="18.61" rx="1.5" class="f incr"/>
+<rect x="147" y="79.01" width="28" height="51.11" rx="1.5" class="f incr"/>
+<rect x="147" y="131.72" width="28" height="21.48" rx="1.5" class="f incr"/>
+<rect x="184" y="58.8" width="6" height="24.23" rx="1.5" class="f delta"/>
+<rect x="184" y="84.63" width="6" height="18.57" rx="1.5" class="f delta"/>
+<rect x="184" y="104.81" width="6" height="23.49" rx="1.5" class="f delta"/>
+<rect x="184" y="129.9" width="6" height="23.3" rx="1.5" class="f delta"/>
+<rect x="193" y="58.8" width="6" height="19.49" rx="1.5" class="f delta"/>
+<rect x="193" y="79.89" width="6" height="20.8" rx="1.5" class="f delta"/>
+<rect x="193" y="102.29" width="6" height="5.8" rx="1.5" class="f delta"/>
+<rect x="193" y="109.69" width="6" height="17.18" rx="1.5" class="f delta"/>
+<rect x="193" y="128.47" width="6" height="24.73" rx="1.5" class="f delta"/>
+<rect x="202" y="58.8" width="6" height="19.13" rx="1.5" class="f delta"/>
+<rect x="202" y="79.53" width="6" height="20.34" rx="1.5" class="f delta"/>
+<rect x="202" y="101.47" width="6" height="10.66" rx="1.5" class="f delta"/>
+<rect x="202" y="113.73" width="6" height="21.67" rx="1.5" class="f delta"/>
+<rect x="202" y="137" width="6" height="16.2" rx="1.5" class="f delta"/>
+<rect x="211" y="58.8" width="6" height="17.89" rx="1.5" class="f delta"/>
+<rect x="211" y="78.29" width="6" height="19.46" rx="1.5" class="f delta"/>
+<rect x="211" y="99.35" width="6" height="15.44" rx="1.5" class="f delta"/>
+<rect x="211" y="116.4" width="6" height="20.1" rx="1.5" class="f delta"/>
+<rect x="211" y="138.1" width="6" height="15.1" rx="1.5" class="f delta"/>
+<rect x="220" y="58.8" width="6" height="13.81" rx="1.5" class="f delta"/>
+<rect x="220" y="74.21" width="6" height="9.39" rx="1.5" class="f delta"/>
+<rect x="220" y="85.21" width="6" height="13.7" rx="1.5" class="f delta"/>
+<rect x="220" y="100.51" width="6" height="16.29" rx="1.5" class="f delta"/>
+<rect x="220" y="118.39" width="6" height="2.81" rx="1.5" class="f delta"/>
+<rect x="220" y="122.8" width="6" height="13.99" rx="1.5" class="f delta"/>
+<rect x="220" y="138.39" width="6" height="14.81" rx="1.5" class="f delta"/>
+<rect x="229" y="58.8" width="6" height="17.8" rx="1.5" class="f delta"/>
+<rect x="229" y="78.2" width="6" height="10.18" rx="1.5" class="f delta"/>
+<rect x="229" y="89.98" width="6" height="25.79" rx="1.5" class="f delta"/>
+<rect x="229" y="117.37" width="6" height="10.61" rx="1.5" class="f delta"/>
+<rect x="229" y="129.58" width="6" height="23.62" rx="1.5" class="f delta"/>
+<polyline points="140,160 140,178.4" class="s ink"/>
+<polygon points="140,184 143.85,177 136.15,177" class="h ink"/>
+<rect x="84" y="188" width="112" height="32" rx="3" class="box"/>
+<text x="140" y="204" text-anchor="middle" class="b" font-size="12.5">backfill</text>
+<text x="140" y="234" text-anchor="middle" class="note" font-size="12">a separate fleet, reading S3</text>
+<rect x="272" y="58" width="46" height="26" rx="1.5" class="f full"/>
+<rect x="272" y="86" width="46" height="34" rx="1.5" class="f full"/>
+<rect x="272" y="122" width="46" height="32" rx="1.5" class="f full"/>
+<text x="295" y="44" text-anchor="middle" class="tc full b" font-size="11.5">index</text>
+<polyline points="196,204 289.88,162.27" class="s full"/>
+<polygon points="295,160 287.04,159.32 290.17,166.36" class="h full"/>
+</svg>
+</div>

@@ -1,0 +1,24 @@
+<div class="diagram" id="dg-chunk-skip">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 204" width="600" height="204" role="img" aria-label="Reading one sorted chunk: stop early, or skip to the one key you need">
+<title>Reading one sorted chunk: stop early, or skip to the one key you need</title>
+<text x="16" y="38" text-anchor="start" class="b" font-size="12.5">keys 0-10</text>
+<text x="16" y="55" text-anchor="start" class="note" font-size="12">stop early</text>
+<rect x="150" y="30" width="34" height="26" rx="3" class="f read"/>
+<rect x="186" y="30" width="384" height="26" rx="3" class="ghost"/>
+<text x="378" y="43" text-anchor="middle" class="note" font-size="12">never downloaded</text>
+<line x1="185" y1="22" x2="185" y2="64" class="s hot thick"/>
+<text x="150" y="70" text-anchor="middle" class="soft" font-size="11">0</text>
+<text x="185" y="70" text-anchor="middle" class="soft" font-size="11">10</text>
+<text x="570" y="70" text-anchor="end" class="soft" font-size="11">1000</text>
+<text x="16" y="128" text-anchor="start" class="b" font-size="12.5">key 999</text>
+<text x="16" y="145" text-anchor="start" class="note" font-size="12">worst case</text>
+<rect x="150" y="120" width="410" height="26" rx="3" class="f mute"/>
+<text x="355" y="133" text-anchor="middle" class="note" font-size="12">downloaded, then skipped</text>
+<rect x="562" y="120" width="8" height="26" rx="1.5" class="f solid read"/>
+<polyline points="566,98 566,111.2" class="s read"/>
+<polygon points="566,116 569.3,110 562.7,110" class="h read"/>
+<text x="150" y="160" text-anchor="middle" class="soft" font-size="11">0</text>
+<text x="566" y="160" text-anchor="end" class="soft" font-size="11">999</text>
+<text x="300" y="190" text-anchor="middle" class="note" font-size="12.5">small chunks keep the worst case cheap</text>
+</svg>
+</div>

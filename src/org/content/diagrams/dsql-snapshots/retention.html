@@ -1,0 +1,55 @@
+<div class="diagram" id="dg-retention">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 168" width="600" height="168" role="img" aria-label="Covered deltas and older snapshots are deleted, except the last five minutes of deltas">
+<title>Covered deltas and older snapshots are deleted, except the last five minutes of deltas</title>
+<rect x="97" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="113.27" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="129.53" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="145.8" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="162.07" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="178.33" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="194.6" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="210.87" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="227.13" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="243.4" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="259.67" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="275.93" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="292.2" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="308.47" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="324.73" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="341" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="357.27" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="373.53" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="389.8" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="406.07" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="422.33" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="438.6" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="454.87" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="471.13" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="487.4" y="70" width="14.27" height="20" rx="1.5" class="ghost"/>
+<rect x="503.67" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="519.93" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="536.2" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="552.47" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="568.73" y="70" width="14.27" height="20" rx="1.5" class="f delta"/>
+<rect x="97.5" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="146.3" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="195.1" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="243.9" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="292.7" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="341.5" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="390.3" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="439.1" y="36" width="45.8" height="20" rx="1.5" class="ghost"/>
+<rect x="487.9" y="36" width="45.8" height="20" rx="1.5" class="f incr"/>
+<rect x="92.5" y="31" width="7" height="30" rx="1.5" class="ghost"/>
+<rect x="482.9" y="31" width="7" height="30" rx="1.5" class="f solid full"/>
+<text x="86" y="46" text-anchor="end" class="soft" font-size="11">snapshots</text>
+<text x="86" y="80" text-anchor="end" class="soft" font-size="11">deltas</text>
+<text x="96" y="16" text-anchor="start" class="note" font-size="12">deleted once something newer covers them</text>
+<text x="584" y="16" text-anchor="end" class="soft" font-size="11">now</text>
+<polyline points="502.67,96 502.67,102 584,102 584,96" class="s thin hot"/>
+<text x="584" y="118" text-anchor="end" class="note tc hot" font-size="12">last 5 minutes of deltas: kept for running transactions</text>
+<polyline points="96,140 579.2,140" class="s mute"/>
+<polygon points="584,140 578,136.7 578,143.3" class="h mute"/>
+<text x="584" y="153" text-anchor="end" class="soft" font-size="11">time</text>
+</svg>
+</div>
