@@ -276,7 +276,7 @@ th, td {
   padding: 0.4em 0.7em;
   border-bottom: 1px solid var(--rule);
 }
-thead th, tr:first-child td {
+thead th {
   border-bottom: 2px solid var(--ink-soft);
   font-family: "JetBrains Mono", monospace;
   font-weight: 600;
@@ -284,6 +284,10 @@ thead th, tr:first-child td {
   text-transform: lowercase;
   letter-spacing: 0.02em;
 }
+/* org emits one <tbody> per hline-separated row group; mark the group
+   boundary without making the first row of each group look like a header.
+   2px so it wins the border-collapse conflict with the cells' 1px rule. */
+tbody + tbody { border-top: 2px solid var(--rule); }
 
 /* numeric columns — right-align if cell content looks like a number.
    org doesn't help us here; users can add class="num" via attr. */
