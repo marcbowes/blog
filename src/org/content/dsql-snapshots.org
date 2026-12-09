@@ -39,9 +39,17 @@ In this case, the journal will be a log of updating that one row over and over.
 While it would be /correct/ to load a new server by applying the entire
 transaction log, it would also take longer than simply loading the latest value.
 
-In this article, we will take a look at how DSQL solves this problem using
-Snapshots. Snapshots are an internal building block in DSQL. They power some of
-the most critical features in DSQL, and I think the design is quite interesting.
+Most database systems solve this problem by taking some kind of snapshot.
+Typically this is accomplished by scanning storage (which already has the latest
+data) and then exporting it somewhere. However, this approach has many
+challenges. Scan too quickly and you cause performance impact. Too slow, and
+your snapshots lag behind. This can lead to extremely complex concurrent
+checkpointing implementations, which can be a source of durability or
+correctness bugs.
+
+In this article, we will take a look at how DSQL solves this problem. Snapshots
+are an internal building block in DSQL. They power some of the most critical
+features in DSQL, and I think the design is quite interesting.
 
 ** Keys
 

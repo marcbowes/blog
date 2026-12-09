@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-08 Tue 01:22 -->
+<!-- 2026-12-08 Tue 01:35 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: Snapshots</title>
@@ -18,9 +18,9 @@
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-org42f8248" class="outline-2">
-<h2 id="org42f8248">Aurora DSQL: Snapshots</h2>
-<div class="outline-text-2" id="text-org42f8248">
+<div id="outline-container-org9af098b" class="outline-2">
+<h2 id="org9af098b">Aurora DSQL: Snapshots</h2>
+<div class="outline-text-2" id="text-org9af098b">
 <p>
 In DSQL, transactions are recorded in the <i>journal</i>, which is approximately a
 write-ahead log (WAL) that ensures transactions are synchronously replicated
@@ -70,14 +70,24 @@ transaction log, it would also take longer than simply loading the latest value.
 </p>
 
 <p>
-In this article, we will take a look at how DSQL solves this problem using
-Snapshots. Snapshots are an internal building block in DSQL. They power some of
-the most critical features in DSQL, and I think the design is quite interesting.
+Most database systems solve this problem by taking some kind of snapshot.
+Typically this is accomplished by scanning storage (which already has the latest
+data) and then exporting it somewhere. However, this approach has many
+challenges. Scan too quickly and you cause performance impact. Too slow, and
+your snapshots lag behind. This can lead to extremely complex concurrent
+checkpointing implementations, which can be a source of durability or
+correctness bugs.
+</p>
+
+<p>
+In this article, we will take a look at how DSQL solves this problem. Snapshots
+are an internal building block in DSQL. They power some of the most critical
+features in DSQL, and I think the design is quite interesting.
 </p>
 </div>
-<div id="outline-container-org79e8e77" class="outline-3">
-<h3 id="org79e8e77">Keys</h3>
-<div class="outline-text-3" id="text-org79e8e77">
+<div id="outline-container-org01b0f00" class="outline-3">
+<h3 id="org01b0f00">Keys</h3>
+<div class="outline-text-3" id="text-org01b0f00">
 <p>
 In PostgreSQL, each table is assigned an Object Identifier (<code>oid</code>) when it is
 created.
@@ -193,9 +203,9 @@ the single row in the <code>baz</code> table.
 </ol>
 </div>
 </div>
-<div id="outline-container-orgc2e60d1" class="outline-3">
-<h3 id="orgc2e60d1">Log Sequence Numbers and journal deltas</h3>
-<div class="outline-text-3" id="text-orgc2e60d1">
+<div id="outline-container-orgce4aa4b" class="outline-3">
+<h3 id="orgce4aa4b">Log Sequence Numbers and journal deltas</h3>
+<div class="outline-text-3" id="text-orgce4aa4b">
 <p>
 Each transaction contains one or more commands, plus additional metadata such as
 the Log Sequence Number (LSN). In DSQL, LSNs are <code>u128</code> values that come from
@@ -317,9 +327,9 @@ the (LSN) range <code>[1, 3]</code> and <code>[4, 6]</code>. The transaction at 
 </p>
 </div>
 </div>
-<div id="outline-container-org400e8ff" class="outline-3">
-<h3 id="org400e8ff">Incremental snapshots</h3>
-<div class="outline-text-3" id="text-org400e8ff">
+<div id="outline-container-org13ce5ae" class="outline-3">
+<h3 id="org13ce5ae">Incremental snapshots</h3>
+<div class="outline-text-3" id="text-org13ce5ae">
 <p>
 In the above example, we have a total of three tuples. The latest state as of
 LSN 7 looks like:
@@ -368,7 +378,7 @@ away these redundant updates. For the purpose of discussion, let&rsquo;s pretend
 Snapper&rsquo;s policy is to run compaction every time a batch of deltas is uploaded.
 </p>
 
-<aside id="org71b8fe3">
+<aside id="org66ebc49">
 <p>
 Snapper operates entirely off journal deltas, and so does not know about LSN 7
 yet.
@@ -490,9 +500,9 @@ transaction 7 from the journal, saving a whopping total of <b>one</b> redundant 
 </p>
 </div>
 </div>
-<div id="outline-container-orgde69d77" class="outline-3">
-<h3 id="orgde69d77">Interlude: Reality check</h3>
-<div class="outline-text-3" id="text-orgde69d77">
+<div id="outline-container-org0504b96" class="outline-3">
+<h3 id="org0504b96">Interlude: Reality check</h3>
+<div class="outline-text-3" id="text-org0504b96">
 <p>
 As a reminder, we&rsquo;re using a simplified design in this article for the purpose
 of explanation. DSQL doesn&rsquo;t flush deltas every third transaction to S3 (that
@@ -519,9 +529,9 @@ understanding the building blocks.
 </p>
 </div>
 </div>
-<div id="outline-container-org2d6f646" class="outline-3">
-<h3 id="org2d6f646">Full snapshots</h3>
-<div class="outline-text-3" id="text-org2d6f646">
+<div id="outline-container-org6704473" class="outline-3">
+<h3 id="org6704473">Full snapshots</h3>
+<div class="outline-text-3" id="text-org6704473">
 <p>
 Incremental snapshots summarize a range of transactions by removing older tuple
 versions. The same technique can be applied across incremental snapshots to
@@ -583,9 +593,9 @@ initial snapshot that contains the standard catalog.</li>
 </ol>
 </div>
 </div>
-<div id="outline-container-orgf013220" class="outline-3">
-<h3 id="orgf013220">Chunking</h3>
-<div class="outline-text-3" id="text-orgf013220">
+<div id="outline-container-org5882171" class="outline-3">
+<h3 id="org5882171">Chunking</h3>
+<div class="outline-text-3" id="text-org5882171">
 <p>
 To support virtually unlimited scale, DSQL will record transactions across a
 number of physical journals. Within a window of 15 minutes, there may be
@@ -684,9 +694,9 @@ efficient on average.
 </p>
 </div>
 </div>
-<div id="outline-container-orgd490b68" class="outline-3">
-<h3 id="orgd490b68">Interlude 2: Superpowers</h3>
-<div class="outline-text-3" id="text-orgd490b68">
+<div id="outline-container-org3a768ab" class="outline-3">
+<h3 id="org3a768ab">Interlude 2: Superpowers</h3>
+<div class="outline-text-3" id="text-org3a768ab">
 <p>
 This ability to offer arbitrary ranges is a superpower for DSQL, as it allows
 DSQL to address operational problems in novel ways. For example, DSQL does not
@@ -745,9 +755,9 @@ of Snapshots to what it enables for scaling.
 </p>
 </div>
 </div>
-<div id="outline-container-org9284e52" class="outline-3">
-<h3 id="org9284e52">Backup Restore</h3>
-<div class="outline-text-3" id="text-org9284e52">
+<div id="outline-container-orgb23414d" class="outline-3">
+<h3 id="orgb23414d">Backup Restore</h3>
+<div class="outline-text-3" id="text-orgb23414d">
 <p>
 DSQL integrates with AWS Backup. This integration works by copying snapshots
 directly from DSQL&rsquo;s internal storage to the AWS Backup service when a Backup is
@@ -797,9 +807,9 @@ provides sub-linear Restore times.
 </p>
 </div>
 </div>
-<div id="outline-container-org4d88231" class="outline-3">
-<h3 id="org4d88231">Point-in-time Recovery</h3>
-<div class="outline-text-3" id="text-org4d88231">
+<div id="outline-container-org7b5ec23" class="outline-3">
+<h3 id="org7b5ec23">Point-in-time Recovery</h3>
+<div class="outline-text-3" id="text-org7b5ec23">
 <p>
 Once an incremental has processed a range of deltas, the deltas are redundant
 and can be deleted. Similarly, full snapshots make incrementals redundant. Of
@@ -849,9 +859,9 @@ as it runs its own transactions.
 </p>
 </div>
 </div>
-<div id="outline-container-orgdcf868c" class="outline-3">
-<h3 id="orgdcf868c">DDL</h3>
-<div class="outline-text-3" id="text-orgdcf868c">
+<div id="outline-container-orgec52b7d" class="outline-3">
+<h3 id="orgec52b7d">DDL</h3>
+<div class="outline-text-3" id="text-orgec52b7d">
 <p>
 Snapshots also power DDL (schema changes). Consider building a unique index on a
 table that is receiving a large number of new writes:
@@ -950,7 +960,7 @@ cheaply, with minimal memory:
 </code></pre>
 </div>
 
-<aside id="orgf3457d0">
+<aside id="org4e16dc1">
 <p>
 There&rsquo;s a bit more going on with completing a build, as the maintenance records
 also have to be checked.
@@ -979,9 +989,9 @@ over to the new system, and are incredibly excited by the numbers we&rsquo;re se
 </p>
 </div>
 </div>
-<div id="outline-container-orgb2d6781" class="outline-3">
-<h3 id="orgb2d6781">Summary</h3>
-<div class="outline-text-3" id="text-orgb2d6781">
+<div id="outline-container-org871fa75" class="outline-3">
+<h3 id="org871fa75">Summary</h3>
+<div class="outline-text-3" id="text-org871fa75">
 <p>
 Snapshots are a critical building block in DSQL. Snapshots compact away older
 tuple versions, improving both cost and performance.
