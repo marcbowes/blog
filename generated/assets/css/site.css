@@ -1,5 +1,10 @@
 /* marc-bowes.com — site.css
-   Plain. Long-form. Engineer's home page. */
+   Plain. Long-form. Engineer's home page.
+
+   Cache busting: if newly published HTML depends on a change here (new
+   classes, new variables), bump ?v= on the stylesheet link in
+   src/org/templates/level0.org and force-publish, or returning readers get
+   the new HTML with a stale cached copy of this file. */
 
 /* ---------- variables ---------- */
 

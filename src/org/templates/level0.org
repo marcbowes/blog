@@ -8,4 +8,8 @@
 #+html_head: <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
 #+html_head: <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
 #+html_head: <link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
-#+html_head: <link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+# Bump ?v= when site.css changes in a way newly published HTML depends on
+# (new classes, e.g. the diagram styles). The site sends no Cache-Control, so
+# browsers keep the old file for hours; a new URL forces a fresh fetch.
+# org-publish doesn't track this setupfile: force-publish afterwards.
+#+html_head: <link rel="stylesheet" type="text/css" href="assets/css/site.css?v=20261208" />
