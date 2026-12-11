@@ -6,5 +6,8 @@
   "hosted-zone:account=332656840177:domainName=marc-bowes.com:region=us-east-1": {
     "Id": "/hostedzone/Z2I2UM24RREJKF",
     "Name": "marc-bowes.com."
-  }
+  },
+  "acknowledged-issue-numbers": [
+    34892
+  ]
 }

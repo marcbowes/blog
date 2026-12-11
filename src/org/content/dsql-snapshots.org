@@ -468,8 +468,6 @@ as it runs its own transactions.
 
 #+INCLUDE: "diagrams/dsql-snapshots/fork.html" export html
 
-/Note: PITR will be Generally Available in the next few weeks./
-
 ** DDL
 
 Snapshots also power DDL (schema changes). Consider building a unique index on a
