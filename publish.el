@@ -6,6 +6,12 @@
 (setq org-html-htmlize-output-type 'css)
 (setq org-html-htmlize-font-prefix "org-")
 
+;; Map lowercase "c" src blocks straight to c-mode. Otherwise Doom's lazy babel
+;; loader does (require 'ob-c), which on a case-insensitive filesystem loads
+;; ob-C.elc, then errors because it provides `ob-C', not `ob-c'.
+(with-eval-after-load 'org-src
+  (add-to-list 'org-src-lang-modes '("c" . c)))
+
 (defun +blog/site-nav (_info)
   "Site nav header. Used as :html-preamble for the blog project."
   "<header class=\"site-nav\"><a href=\"index.html\">marc-bowes.com</a> <span class=\"sep\">/</span> <a href=\"rss.xml\">rss</a></header>")
