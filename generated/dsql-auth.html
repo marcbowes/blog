@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-23 Sat 10:52 -->
+<!-- 2026-12-18 Fri 01:49 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: How authentication and authorization works</title>
@@ -11,16 +11,16 @@
 <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
 <link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
-<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css?v=20261208" />
 </head>
 <body>
 <div id="preamble" class="status">
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-org6eb0991" class="outline-2">
-<h2 id="org6eb0991">Aurora DSQL: How authentication and authorization works</h2>
-<div class="outline-text-2" id="text-org6eb0991">
+<div id="outline-container-org0d612ec" class="outline-2">
+<h2 id="org0d612ec">Aurora DSQL: How authentication and authorization works</h2>
+<div class="outline-text-2" id="text-org0d612ec">
 <p>
 In this article, I&rsquo;m going to explain how connections to Aurora DSQL are
 authenticated and authorized. This information is meant to be supplemental to
@@ -48,16 +48,16 @@ knowledge, there aren&rsquo;t many articles that really lay it all out end-to-en
 That&rsquo;s what I&rsquo;m trying to do here.
 </p>
 </div>
-<div id="outline-container-org755fbc5" class="outline-3">
-<h3 id="org755fbc5">Authentication and authorization in Postgres: a recap</h3>
-<div class="outline-text-3" id="text-org755fbc5">
+<div id="outline-container-orgb08039b" class="outline-3">
+<h3 id="orgb08039b">Authentication and authorization in Postgres: a recap</h3>
+<div class="outline-text-3" id="text-orgb08039b">
 <p>
 <i>Authentication</i> is about establishing <i>who</i> is connecting to the database.
 </p>
 
 <p>
 Authentication is easy. My name is Marc. Now you know. That wasn&rsquo;t so hard, was
-it? Well&#x2026; do you really know? Why should you trust that I am who I say I am?
+it? Well&hellip; do you really know? Why should you trust that I am who I say I am?
 </p>
 
 <p>
@@ -110,8 +110,8 @@ role<sup><a id="fnr.2" class="footref" href="#fn.2" role="doc-backlink">2</a></s
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-variable-name">postgres</span>=&gt; CREATE ROLE test password <span class="org-string">'...'</span>;
-</pre>
+<pre class="src src-sh"><code><span class="org-variable-name">postgres</span>=&gt; CREATE ROLE test password <span class="org-string">'...'</span>;
+</code></pre>
 </div>
 
 <p>
@@ -119,8 +119,8 @@ Then you will not be able to login to the cluster. You need to authorize logins:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-variable-name">postgres</span>=&gt; CREATE ROLE test WITH LOGIN password <span class="org-string">'...'</span>;
-</pre>
+<pre class="src src-sh"><code><span class="org-variable-name">postgres</span>=&gt; CREATE ROLE test WITH LOGIN password <span class="org-string">'...'</span>;
+</code></pre>
 </div>
 
 <p>
@@ -131,9 +131,9 @@ can do everything you&rsquo;re trying to do.
 </p>
 </div>
 </div>
-<div id="outline-container-org073e68e" class="outline-3">
-<h3 id="org073e68e">The trouble with passwords</h3>
-<div class="outline-text-3" id="text-org073e68e">
+<div id="outline-container-org0bfe189" class="outline-3">
+<h3 id="org0bfe189">The trouble with passwords</h3>
+<div class="outline-text-3" id="text-org0bfe189">
 <p>
 In a normal Postgres installation, a cluster would be configured with a
 &ldquo;root&rdquo;-like user (often called &ldquo;master&rdquo;, &ldquo;admin&rdquo;, &ldquo;superuser&rdquo;, or similar) that
@@ -208,12 +208,12 @@ But, that turns out to be difficult to do in practice.
 </p>
 </div>
 </div>
-<div id="outline-container-org6c4046a" class="outline-3">
-<h3 id="org6c4046a">How do AWS services handle authentication and authorization?</h3>
-<div class="outline-text-3" id="text-org6c4046a">
+<div id="outline-container-org8d75526" class="outline-3">
+<h3 id="org8d75526">How do AWS services handle authentication and authorization?</h3>
+<div class="outline-text-3" id="text-org8d75526">
 <div class="org-src-container">
-<pre class="src src-sh">aws s3 <span class="org-type">ls</span>
-</pre>
+<pre class="src src-sh"><code>aws s3 <span class="org-type">ls</span>
+</code></pre>
 </div>
 
 <p>
@@ -250,8 +250,8 @@ Call (RPC) request over HTTPS. Try this out:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">aws --debug s3 <span class="org-type">ls</span> 2&gt;&amp;1 | <span class="org-type">grep</span> <span class="org-string">"http request"</span>
-</pre>
+<pre class="src src-sh"><code>aws --debug s3 <span class="org-type">ls</span> 2&gt;&amp;1 | <span class="org-type">grep</span> <span class="org-string">"http request"</span>
+</code></pre>
 </div>
 
 <p>
@@ -261,7 +261,7 @@ authentication. From Mozilla&rsquo;s documentation on <a href="https://developer
 </p>
 
 <div class="org-src-container">
-<pre class="src src-nil">Authorization: &lt;type&gt; &lt;credentials&gt;
+<pre class="src src-nil"><code>Authorization: &lt;type&gt; &lt;credentials&gt;
 Proxy-Authorization: &lt;type&gt; &lt;credentials&gt;
 
 Some common authentication schemes include:
@@ -271,7 +271,7 @@ Basic
     See RFC 7617, base64-encoded credentials. More information below.
 
 &lt; ... &gt;
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -282,9 +282,9 @@ on your behalf. This is <span class="underline">absolutely not</span> how AWS do
 </p>
 
 <div class="org-src-container">
-<pre class="src src-nil">GET /
+<pre class="src src-nil"><code>GET /
 Authentication: Basic $AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -300,12 +300,12 @@ Imagine we have a request that looks like this<sup><a id="fnr.4" class="footref"
 </p>
 
 <div class="org-src-container">
-<pre class="src src-nil">GET /
+<pre class="src src-nil"><code>GET /
 Host: s3.us-east-1.amazonaws.com
 Foo: Bar
 
 &lt;body of the request /&gt;
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -313,13 +313,13 @@ The signing process is going to <i>alter</i> the request to look like this:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-nil">GET /
+<pre class="src src-nil"><code>GET /
 Host: s3.us-east-1.amazonaws.com
 Authorization: AWS4-HMAC-SHA256 Credential=$AWS_ACCESS_KEY_ID/&lt;etc&gt;, SignedHeaders=Host, Signature=$SIGNATURE
 Foo: Bar
 
 &lt;body of the request /&gt;
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -352,7 +352,7 @@ attacker).
 So how are signatures actually generated? It&rsquo;s right there in the <code>&lt;type&gt;</code>,
 silly: AWS4-HMAC-SHA256. &ldquo;AWS4&rdquo; is short for &ldquo;AWS Signature version 4&rdquo;, which is
 an algorithm. <a href="https://en.wikipedia.org/wiki/HMAC">HMAC</a> stands for Hash-based Message Authentication Code. And SHA256
-is a cryptographic hash function. So&#x2026; what is a MAC?
+is a cryptographic hash function. So&hellip; what is a MAC?
 </p>
 
 <p>
@@ -446,9 +446,9 @@ determine if you&rsquo;re allowed to do that or not.
 </p>
 </div>
 </div>
-<div id="outline-container-org63355d3" class="outline-3">
-<h3 id="org63355d3">Presigned requests</h3>
-<div class="outline-text-3" id="text-org63355d3">
+<div id="outline-container-orgc844eb3" class="outline-3">
+<h3 id="orgc844eb3">Presigned requests</h3>
+<div class="outline-text-3" id="text-orgc844eb3">
 <p>
 Remember how we talked about replay attacks? If you intercept a plaintext signed
 request to an AWS service, then you can replay that request over and over? Well,
@@ -462,8 +462,8 @@ just save the resulting URL. It looks like this:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">aws s3 presign s3://amzn-s3-demo-bucket/mydoc.txt --expires-in 604800
-</pre>
+<pre class="src src-sh"><code>aws s3 presign s3://amzn-s3-demo-bucket/mydoc.txt --expires-in 604800
+</code></pre>
 </div>
 <p>
 <a href="https://amzn-s3-demo-bucket.s3.us-west-2.amazonaws.com/mydoc.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Credential=xxxx&amp;X-Amz-Date=20250516T002102Z&amp;X-Amz-Expires=604800&amp;X-Amz-SignedHeaders=host&amp;X-Amz-Signature=xxxx">https://amzn-s3-demo-bucket.s3.us-west-2.amazonaws.com/mydoc.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Credential=xxxx&amp;X-Amz-Date=20250516T002102Z&amp;X-Amz-Expires=604800&amp;X-Amz-SignedHeaders=host&amp;X-Amz-Signature=xxxx</a>
@@ -497,9 +497,9 @@ absolutely no network requests being made <i>to generate the signed URL</i><sup>
 </p>
 </div>
 </div>
-<div id="outline-container-org4cb2cbb" class="outline-3">
-<h3 id="org4cb2cbb">Logging in to a database</h3>
-<div class="outline-text-3" id="text-org4cb2cbb">
+<div id="outline-container-org255b7a4" class="outline-3">
+<h3 id="org255b7a4">Logging in to a database</h3>
+<div class="outline-text-3" id="text-org255b7a4">
 <p>
 When we connect to a Postgres database, we&rsquo;re <i>authenticating</i> ourselves via one
 of the authentication methods, and then we&rsquo;re taking the <code>LOGIN</code> action, which
@@ -512,8 +512,8 @@ the database was an AWS API instead of a Postgres action?
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">aws dsql login --cluster-id aaaaaaaaaaaaaaaaaaaaaaaaaa --postgres-role my-application
-</pre>
+<pre class="src src-sh"><code>aws dsql login --cluster-id aaaaaaaaaaaaaaaaaaaaaaaaaa --postgres-role my-application
+</code></pre>
 </div>
 
 <p>
@@ -535,9 +535,9 @@ thingies? And that&rsquo;s exactly what DSQL does.
 </p>
 </div>
 </div>
-<div id="outline-container-orgcd1a5bf" class="outline-3">
-<h3 id="orgcd1a5bf">Authentication tokens and Postgres</h3>
-<div class="outline-text-3" id="text-orgcd1a5bf">
+<div id="outline-container-orgc56def6" class="outline-3">
+<h3 id="orgc56def6">Authentication tokens and Postgres</h3>
+<div class="outline-text-3" id="text-orgc56def6">
 <p>
 And so, this leads us to DSQL authentication tokens. They&rsquo;re just like presigned
 URLs in S3. They&rsquo;re created by your SDK or CLI, and they&rsquo;re just a local
@@ -545,8 +545,8 @@ cryptographic operation. Here&rsquo;s an example:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">aws dsql generate-db-connect-admin-auth-token --hostname my-cluster-id --expires-in 60
-</pre>
+<pre class="src src-sh"><code>aws dsql generate-db-connect-admin-auth-token --hostname my-cluster-id --expires-in 60
+</code></pre>
 </div>
 <p>
 my-cluster-id/?Action=DbConnectAdmin&amp;X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Credential=xxxx&amp;X-Amz-Date=20250516T003940Z&amp;X-Amz-Expires=60&amp;X-Amz-SignedHeaders=host&amp;X-Amz-Signature=xxxx
@@ -570,9 +570,9 @@ know you&rsquo;re really you. Here&rsquo;s what it looks like in practice:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-variable-name">PGPASSWORD</span>=$(aws dsql generate-db-connect-admin-auth-token --hostname $<span class="org-variable-name">my_cluster_endpoint</span>)
+<pre class="src src-sh"><code><span class="org-variable-name">PGPASSWORD</span>=$(aws dsql generate-db-connect-admin-auth-token --hostname $<span class="org-variable-name">my_cluster_endpoint</span>)
 psql --host $<span class="org-variable-name">my_cluster_endpoint</span> --user admin
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -582,9 +582,9 @@ going up against:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-variable-name">PGPASSWORD</span>=$(aws secrets-manager get-secret-value  ...) <span class="org-comment-delimiter"># </span><span class="org-comment">your password vault here
+<pre class="src src-sh"><code><span class="org-variable-name">PGPASSWORD</span>=$(aws secrets-manager get-secret-value  ...) <span class="org-comment-delimiter"># </span><span class="org-comment">your password vault here
 </span>psql --host $<span class="org-variable-name">my_cluster_endpoint</span> --user admin
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -645,12 +645,12 @@ Here&rsquo;s what an example policy looks like:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-json">{
+<pre class="src src-json"><code>{
   <span class="org-keyword">"Effect"</span>: <span class="org-string">"Allow"</span>,
   <span class="org-keyword">"Action"</span>: <span class="org-string">"dsql:DbConnectAdmin"</span>,
   <span class="org-keyword">"Resource"</span>: <span class="org-string">"arn:aws:dsql:us-east-1:123456789012:cluster/my-cluster"</span>
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -659,18 +659,18 @@ Postgres roles and authorizing use of those roles:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-variable-name">postgres</span>=&gt; CREATE ROLE example WITH LOGIN;
+<pre class="src src-sh"><code><span class="org-variable-name">postgres</span>=&gt; CREATE ROLE example WITH LOGIN;
 <span class="org-variable-name">postgres</span>=&gt; AWS IAM GRANT example TO <span class="org-string">'arn:aws:iam::012345678912:role/example'</span>;
-</pre>
+</code></pre>
 </div>
 
 <div class="org-src-container">
-<pre class="src src-json">{
+<pre class="src src-json"><code>{
   <span class="org-keyword">"Effect"</span>: <span class="org-string">"Allow"</span>,
   <span class="org-keyword">"Action"</span>: <span class="org-string">"dsql:DbConnect"</span>,
   <span class="org-keyword">"Resource"</span>: <span class="org-string">"arn:aws:dsql:us-east-1:123456789012:cluster/my-cluster"</span>
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -684,10 +684,10 @@ Connecting with the example role looks like:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-variable-name">my_cluster_id</span>=my-cluster-id
+<pre class="src src-sh"><code><span class="org-variable-name">my_cluster_id</span>=my-cluster-id
 <span class="org-variable-name">PGPASSWORD</span>=$(aws dsql generate-db-connect-auth-token --hostname $<span class="org-variable-name">my_cluster_id</span>)
 psql --host $<span class="org-variable-name">my_cluster_id</span> --user example
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -697,12 +697,12 @@ as simple as possible. Consider the wildcard policy:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-json">{
+<pre class="src src-json"><code>{
   <span class="org-keyword">"Effect"</span>: <span class="org-string">"Allow"</span>,
   <span class="org-keyword">"Action"</span>: <span class="org-string">"dsql:DbConnect"</span>,
   <span class="org-keyword">"Resource"</span>: <span class="org-string">"*"</span>
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -720,12 +720,12 @@ to your cluster, because you can just look at the grants:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-variable-name">postgres</span>=&gt; select * from sys.iam_pg_role_mappings;
+<pre class="src src-sh"><code><span class="org-variable-name">postgres</span>=&gt; select * from sys.iam_pg_role_mappings;
  iam_oid |                  arn                   | pg_role_oid | pg_role_name | grantor_pg_role_oid | grantor_pg_role_name
 ---------+----------------------------------------+-------------+--------------+---------------------+----------------------
    26398 | arn:aws:iam::012345678912:role/example |       26396 | example      |               15579 | admin
 (1 row)
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -736,9 +736,9 @@ really, really hard to accidentally grant admin privileges to a database.
 </p>
 </div>
 </div>
-<div id="outline-container-org2f4e3cc" class="outline-3">
-<h3 id="org2f4e3cc">Summary and takeaways</h3>
-<div class="outline-text-3" id="text-org2f4e3cc">
+<div id="outline-container-org419deab" class="outline-3">
+<h3 id="org419deab">Summary and takeaways</h3>
+<div class="outline-text-3" id="text-org419deab">
 <p>
 In DSQL, there are no passwords, ever. Instead, tokens are used to
 <i>authenticate</i> who is trying to connect. Authentication tokens are generated by
@@ -768,13 +768,13 @@ If you&rsquo;re having trouble getting your setup right, take a look at my artic
 </p>
 </div>
 </div>
-<div id="outline-container-orgb7beb03" class="outline-3">
-<h3 id="orgb7beb03">FAQs</h3>
-<div class="outline-text-3" id="text-orgb7beb03">
+<div id="outline-container-org6952190" class="outline-3">
+<h3 id="org6952190">FAQs</h3>
+<div class="outline-text-3" id="text-org6952190">
 </div>
-<div id="outline-container-orge68a45d" class="outline-4">
-<h4 id="orge68a45d">How long does a token need to be valid for?</h4>
-<div class="outline-text-4" id="text-orge68a45d">
+<div id="outline-container-orgeb696bc" class="outline-4">
+<h4 id="orgeb696bc">How long does a token need to be valid for?</h4>
+<div class="outline-text-4" id="text-orgeb696bc">
 <p>
 Tokens are used to <i>connect</i>. It is perfectly reasonable to generate a token
 that expires in 1 second, connect, and then use that connection for an hour.
@@ -787,9 +787,9 @@ is usually more than enough time.
 </p>
 </div>
 </div>
-<div id="outline-container-org2c8344f" class="outline-4">
-<h4 id="org2c8344f">Should I cache and reuse tokens?</h4>
-<div class="outline-text-4" id="text-org2c8344f">
+<div id="outline-container-org1892fdf" class="outline-4">
+<h4 id="org1892fdf">Should I cache and reuse tokens?</h4>
+<div class="outline-text-4" id="text-org1892fdf">
 <p>
 You can, but you almost certainly don&rsquo;t need to.
 </p>
@@ -809,9 +809,9 @@ to help you.
 </p>
 </div>
 </div>
-<div id="outline-container-org320a29b" class="outline-4">
-<h4 id="org320a29b">Is token generation really a local operation?</h4>
-<div class="outline-text-4" id="text-org320a29b">
+<div id="outline-container-orga780176" class="outline-4">
+<h4 id="orga780176">Is token generation really a local operation?</h4>
+<div class="outline-text-4" id="text-orga780176">
 <p>
 I get this question all the time, because nearly everything in the AWS SDK is
 about calling APIs. But, I promise you, <i>generating</i> a presigned S3 URL or a RDS
@@ -824,8 +824,8 @@ like this:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-rust"><span class="org-keyword">let</span> <span class="org-variable-name">token</span> <span class="org-operator">=</span> <span class="org-variable-use">signer</span><span class="org-delimiter">.</span><span class="org-function-call">db_connect_admin_auth_token</span><span class="org-bracket">(</span><span class="org-operator">&amp;</span><span class="org-variable-use">sdk_config</span><span class="org-bracket">)</span><span class="org-delimiter">.</span><span class="org-keyword">await</span><span class="org-operator">?</span><span class="org-delimiter">;</span>
-</pre>
+<pre class="src src-rust"><code><span class="org-keyword">let</span> <span class="org-variable-name">token</span> <span class="org-operator">=</span> <span class="org-variable-use">signer</span><span class="org-delimiter">.</span><span class="org-function-call">db_connect_admin_auth_token</span><span class="org-bracket">(</span><span class="org-operator">&amp;</span><span class="org-variable-use">sdk_config</span><span class="org-bracket">)</span><span class="org-delimiter">.</span><span class="org-keyword">await</span><span class="org-operator">?</span><span class="org-delimiter">;</span>
+</code></pre>
 </div>
 
 <p>
@@ -850,9 +850,9 @@ credentials are valid for several hours).
 </p>
 </div>
 </div>
-<div id="outline-container-orge94d51b" class="outline-4">
-<h4 id="orge94d51b">When using RDS with the IAM plugin, my connection rate is limited. Does the same limit apply to DSQL?</h4>
-<div class="outline-text-4" id="text-orge94d51b">
+<div id="outline-container-orgd7824cb" class="outline-4">
+<h4 id="orgd7824cb">When using RDS with the IAM plugin, my connection rate is limited. Does the same limit apply to DSQL?</h4>
+<div class="outline-text-4" id="text-orgd7824cb">
 <p>
 No, it doesn&rsquo;t, due to architectural differences.
 </p>
@@ -865,17 +865,17 @@ is <i>not a consequence</i> of authentication tokens.
 </p>
 </div>
 </div>
-<div id="outline-container-org3eab517" class="outline-4">
-<h4 id="org3eab517">But when I generate a token with the AWS CLI it takes 0.5ms! That&rsquo;s slow!</h4>
-<div class="outline-text-4" id="text-org3eab517">
+<div id="outline-container-orgd457a32" class="outline-4">
+<h4 id="orgd457a32">But when I generate a token with the AWS CLI it takes 0.5ms! That&rsquo;s slow!</h4>
+<div class="outline-text-4" id="text-orgd457a32">
 <p>
 I agree, but it&rsquo;s not <i>token generation</i> that&rsquo;s slow. It&rsquo;s the CLI that&rsquo;s slow.
 The AWS CLI is a fairly large Python application. Running
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">aws dsql generate-db-connect-admin-auth-token --hostname ...
-</pre>
+<pre class="src src-sh"><code>aws dsql generate-db-connect-admin-auth-token --hostname ...
+</code></pre>
 </div>
 
 <p>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-23 Sat 10:52 -->
+<!-- 2026-12-18 Fri 01:49 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: Pushdown Compute Engine</title>
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
 <link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
-<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css?v=20261208" />
 <script>
   window.MathJax = {
     tex: {
@@ -50,9 +50,9 @@
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-org0fdf22e" class="outline-2">
-<h2 id="org0fdf22e">Aurora DSQL: Pushdown Compute Engine</h2>
-<div class="outline-text-2" id="text-org0fdf22e">
+<div id="outline-container-org9b3937b" class="outline-2">
+<h2 id="org9b3937b">Aurora DSQL: Pushdown Compute Engine</h2>
+<div class="outline-text-2" id="text-org9b3937b">
 <p>
 In the DSQL architecture, the PostgreSQL-based query processor (QP) does not run
 on the same physical machine as the storage engine. Disaggregated storage is not
@@ -60,7 +60,7 @@ a new concept for relational databases. Aurora PostgreSQL looks like this:
 </p>
 
 
-<figure id="orgee297cf">
+<figure id="org2f1d00f">
 <img src="images/disagg-storage.png" alt="disagg-storage.png">
 
 </figure>
@@ -101,9 +101,9 @@ If you want to learn more about this architecture, I highly recommend watching
 <a href="https://www.youtube.com/watch?v=kVVdHezNTpw">AWS re:Invent 2024 - Deep dive into Amazon Aurora and its innovations (DAT405)</a>.
 </p>
 </div>
-<div id="outline-container-org488514a" class="outline-3">
-<h3 id="org488514a">Active-active</h3>
-<div class="outline-text-3" id="text-org488514a">
+<div id="outline-container-org3bd8e1f" class="outline-3">
+<h3 id="org3bd8e1f">Active-active</h3>
+<div class="outline-text-3" id="text-org3bd8e1f">
 <p>
 DSQL does things a little differently. In my article <a href="dsql-circle-of-life.html">the Circle of Life</a>, we talk
 about how DSQL&rsquo;s design can scale both the QP and storage layers without
@@ -112,7 +112,7 @@ something like this:
 </p>
 
 
-<figure id="org6ce7f97">
+<figure id="org615e6b4">
 <img src="images/circle4.png" alt="circle4.png">
 
 </figure>
@@ -141,9 +141,9 @@ now, that&rsquo;s not how DSQL works.
 </p>
 </div>
 </div>
-<div id="outline-container-orgcce92bc" class="outline-3">
-<h3 id="orgcce92bc">Bytes per second</h3>
-<div class="outline-text-3" id="text-orgcce92bc">
+<div id="outline-container-orgee3fcf6" class="outline-3">
+<h3 id="orgee3fcf6">Bytes per second</h3>
+<div class="outline-text-3" id="text-orgee3fcf6">
 <p>
 The QP and storage boxes are about 0.5ms RTT apart, but that&rsquo;s not the only
 challenge. They&rsquo;re also bandwidth constrained. Networks are pretty fast, but
@@ -163,9 +163,9 @@ the roundtrips in the future.
 </p>
 </div>
 </div>
-<div id="outline-container-orga044545" class="outline-3">
-<h3 id="orga044545">Fewer bytes, less time</h3>
-<div class="outline-text-3" id="text-orga044545">
+<div id="outline-container-org0a835bf" class="outline-3">
+<h3 id="org0a835bf">Fewer bytes, less time</h3>
+<div class="outline-text-3" id="text-org0a835bf">
 <p>
 The Pushdown Compute Engine (PCE) is a component that runs <i>on storage</i>. Its
 job is to reduce the number of bytes going back to the QP. If we send fewer
@@ -178,12 +178,12 @@ Let&rsquo;s make a table:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">users</span> (
+<pre class="src src-sql"><code><span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">users</span> (
     id <span class="org-type">int</span> <span class="org-keyword">primary</span> <span class="org-keyword">key</span>,
     age <span class="org-type">int</span>,
     <span class="org-keyword">name</span> text
 )
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -191,9 +191,9 @@ This table has a single index (on primary key). Let&rsquo;s insert some rows:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">insert</span> <span class="org-keyword">into</span> users
+<pre class="src src-sql"><code><span class="org-keyword">insert</span> <span class="org-keyword">into</span> users
   <span class="org-keyword">select</span> *, random() * 50, md5(random()::text) <span class="org-keyword">from</span> generate_series(1, 1000)
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -201,12 +201,12 @@ Now, let&rsquo;s see what happens when fetch all the users:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">explain analyze <span class="org-keyword">select</span> * <span class="org-keyword">from</span> users
-</pre>
+<pre class="src src-sql"><code>explain analyze <span class="org-keyword">select</span> * <span class="org-keyword">from</span> users
+</code></pre>
 </div>
 
 <div class="org-src-container">
-<pre class="src src-sql">                                                            QUERY PLAN
+<pre class="src src-sql"><code>                                                            QUERY PLAN
 <span class="org-comment-delimiter">----------------------------------------------------------------------------------------------------------------------------------</span><span class="org-comment">
 </span> Index <span class="org-keyword">Only</span> Scan <span class="org-keyword">using</span> users_pkey <span class="org-keyword">on</span> users  (cost=225.03..243.03 <span class="org-keyword">rows</span>=1000 width=39) (actual <span class="org-type">time</span>=1.590..9.692 <span class="org-keyword">rows</span>=1000 loops=1)
    -&gt; Storage Scan <span class="org-keyword">on</span> users_pkey (cost=225.03..243.03 <span class="org-keyword">rows</span>=1000 width=39) (actual <span class="org-keyword">rows</span>=1000 loops=1)
@@ -214,10 +214,10 @@ Now, let&rsquo;s see what happens when fetch all the users:
        -&gt; B-Tree Scan <span class="org-keyword">on</span> users_pkey (cost=225.03..243.03 <span class="org-keyword">rows</span>=1000 width=39) (actual <span class="org-keyword">rows</span>=1000 loops=1)
  Planning <span class="org-type">Time</span>: 0.664 ms
  Execution <span class="org-type">Time</span>: 9.754 ms
-</pre>
+</code></pre>
 </div>
 
-<aside id="org4d9e3f1">
+<aside id="org24ace9c">
 <p>
 <code>EXPLAIN $query</code> asks the query planner what it would do if it were to run the
 given query. <code>EXPLAIN ANALYZE</code> goes a step further and actually runs the query.
@@ -233,7 +233,7 @@ Instead of fetching everything, we can just fetch the id:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">explain analyze <span class="org-keyword">select</span> id <span class="org-keyword">from</span> users;
+<pre class="src src-sql"><code>explain analyze <span class="org-keyword">select</span> id <span class="org-keyword">from</span> users;
                                                            QUERY PLAN
 <span class="org-comment-delimiter">---------------------------------------------------------------------------------------------------------------------------------</span><span class="org-comment">
 </span> Index <span class="org-keyword">Only</span> Scan <span class="org-keyword">using</span> users_pkey <span class="org-keyword">on</span> users  (cost=225.03..243.03 <span class="org-keyword">rows</span>=1000 width=4) (actual <span class="org-type">time</span>=1.548..8.531 <span class="org-keyword">rows</span>=1000 loops=1)
@@ -243,7 +243,7 @@ Instead of fetching everything, we can just fetch the id:
  Planning <span class="org-type">Time</span>: 0.038 ms
  Execution <span class="org-type">Time</span>: 8.592 ms
 (6 <span class="org-keyword">rows</span>)
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -257,7 +257,7 @@ Let&rsquo;s do a little math.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">select</span>
+<pre class="src src-sql"><code><span class="org-keyword">select</span>
   pg_column_size(users.id) <span class="org-keyword">as</span> id,
   pg_column_size(users.age) <span class="org-keyword">as</span> age,
   pg_column_size(users.<span class="org-keyword">name</span>) <span class="org-keyword">as</span> <span class="org-keyword">name</span>
@@ -267,11 +267,11 @@ Let&rsquo;s do a little math.
 <span class="org-comment-delimiter">----</span><span class="org-comment">+-----+------
 </span>  4 |   4 |   36
 (1 <span class="org-type">row</span>)
-</pre>
+</code></pre>
 </div>
 
 <p>
-So&#x2026; fetching 1,000 rows will be 4,000 bytes if we only fetch the ids, or
+So&hellip; fetching 1,000 rows will be 4,000 bytes if we only fetch the ids, or
 44,000 bytes if we fetch all columns. That&rsquo;s not exactly right, because there is
 some additional overhead, but it&rsquo;ll do.
 </p>
@@ -291,16 +291,16 @@ Not too bad. With 4 QPs, you can do 1 Gbps.
 </p>
 </div>
 </div>
-<div id="outline-container-org9648ee3" class="outline-3">
-<h3 id="org9648ee3">Filtering rows</h3>
-<div class="outline-text-3" id="text-org9648ee3">
+<div id="outline-container-org29ba37c" class="outline-3">
+<h3 id="org29ba37c">Filtering rows</h3>
+<div class="outline-text-3" id="text-org29ba37c">
 <p>
 PCE is also capable of pushing down filters to storage. Our test table only has
 an index on the primary key. What if we wanted to find a user by name?
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">explain analyze
+<pre class="src src-sql"><code>explain analyze
    <span class="org-keyword">select</span> * <span class="org-keyword">from</span> users
    <span class="org-keyword">where</span> <span class="org-keyword">name</span> = <span class="org-string">'a811e2411b325eb5730f907a0c53d73f'</span>
 
@@ -315,7 +315,7 @@ an index on the primary key. What if we wanted to find a user by name?
  Planning <span class="org-type">Time</span>: 0.081 ms
  Execution <span class="org-type">Time</span>: 5.299 ms
 (8 <span class="org-keyword">rows</span>)
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -331,7 +331,7 @@ yet support:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">explain analyze
+<pre class="src src-sql"><code>explain analyze
     <span class="org-keyword">select</span> * <span class="org-keyword">from</span> users
     <span class="org-keyword">where</span> <span class="org-builtin">lower</span>(<span class="org-keyword">name</span>) = <span class="org-string">'a811e2411b325eb5730f907a0c53d73f'</span>
 
@@ -346,7 +346,7 @@ yet support:
  Planning <span class="org-type">Time</span>: 0.066 ms
  Execution <span class="org-type">Time</span>: 9.836 ms
 (8 <span class="org-keyword">rows</span>)
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -358,9 +358,9 @@ them away.
 </p>
 </div>
 </div>
-<div id="outline-container-org7273292" class="outline-3">
-<h3 id="org7273292">Aggregations</h3>
-<div class="outline-text-3" id="text-org7273292">
+<div id="outline-container-orgdfb6aec" class="outline-3">
+<h3 id="orgdfb6aec">Aggregations</h3>
+<div class="outline-text-3" id="text-orgdfb6aec">
 <p>
 PCE also capable of running <b>aggregation</b> functions such as <code>count()</code>, <code>sum()</code>,
 <code>min()</code>, and <code>max()</code>. However, this functionality is currently not enabled. So,
@@ -368,8 +368,8 @@ if you run:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">select</span> <span class="org-builtin">count</span>(*) <span class="org-keyword">from</span> very_large_table
-</pre>
+<pre class="src src-sql"><code><span class="org-keyword">select</span> <span class="org-builtin">count</span>(*) <span class="org-keyword">from</span> very_large_table
+</code></pre>
 </div>
 
 <p>
@@ -379,7 +379,7 @@ not the entire row. This saves bytes/sec over the network, but it&rsquo;s not as
 optimal as simply sending a single result back.
 </p>
 
-<aside id="org34ca9cd">
+<aside id="orgdd4a546">
 <p>
 As this table grows, DSQL will automatically partition the table over
 more storage nodes, which will speed up the row-by-row count because the QP will
@@ -388,16 +388,16 @@ query storage partitions in parallel.
 </aside>
 </div>
 </div>
-<div id="outline-container-orga48d242" class="outline-3">
-<h3 id="orga48d242">Supported data types</h3>
-<div class="outline-text-3" id="text-orga48d242">
+<div id="outline-container-org69e03e8" class="outline-3">
+<h3 id="org69e03e8">Supported data types</h3>
+<div class="outline-text-3" id="text-org69e03e8">
 <p>
 Find out for yourself with:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">select</span> <span class="org-keyword">name</span> <span class="org-keyword">from</span> sys.supported_datatypes() <span class="org-keyword">where</span> supported_in_pushdown = <span class="org-keyword">true</span>
-</pre>
+<pre class="src src-sql"><code><span class="org-keyword">select</span> <span class="org-keyword">name</span> <span class="org-keyword">from</span> sys.supported_datatypes() <span class="org-keyword">where</span> supported_in_pushdown = <span class="org-keyword">true</span>
+</code></pre>
 </div>
 
 <p>
@@ -406,9 +406,9 @@ become stale as we add additional type support.
 </p>
 </div>
 </div>
-<div id="outline-container-org92b64ad" class="outline-3">
-<h3 id="org92b64ad">Summary</h3>
-<div class="outline-text-3" id="text-org92b64ad">
+<div id="outline-container-org7f93112" class="outline-3">
+<h3 id="org7f93112">Summary</h3>
+<div class="outline-text-3" id="text-org7f93112">
 <p>
 In this post, we&rsquo;ve looked at one of the techniques that DSQL uses to improve
 query performance: returning fewer bytes over the network. The Pushdown Compute

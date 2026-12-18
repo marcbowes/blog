@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-23 Sat 10:52 -->
+<!-- 2026-12-18 Fri 01:49 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: The Adjudicator</title>
@@ -11,16 +11,16 @@
 <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
 <link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
-<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css?v=20261208" />
 </head>
 <body>
 <div id="preamble" class="status">
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-orgd431154" class="outline-2">
-<h2 id="orgd431154">Aurora DSQL: The Adjudicator</h2>
-<div class="outline-text-2" id="text-orgd431154">
+<div id="outline-container-orga6ba150" class="outline-2">
+<h2 id="orga6ba150">Aurora DSQL: The Adjudicator</h2>
+<div class="outline-text-2" id="text-orga6ba150">
 <p>
 This article is about an internal component of the Aurora DSQL architecture that
 we call the Adjudicator. I&rsquo;d recommend reading at least my article on the <a href="dsql-circle-of-life.html">Circle
@@ -35,16 +35,16 @@ journal. If only it were so simple. The Adjudicator&rsquo;s job is to abstract o
 the many (many) challenges in getting this right.
 </p>
 </div>
-<div id="outline-container-org01cd197" class="outline-3">
-<h3 id="org01cd197">Conflicts</h3>
-<div class="outline-text-3" id="text-org01cd197">
+<div id="outline-container-orgad56f1a" class="outline-3">
+<h3 id="orgad56f1a">Conflicts</h3>
+<div class="outline-text-3" id="text-orgad56f1a">
 <p>
 The first design challenge is: <i>am I even allowed to commit?</i> Consider a
 transaction to pay a debt:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">SELECT</span> balance <span class="org-keyword">FROM</span> accounts <span class="org-keyword">WHERE</span> id = 1;
+<pre class="src src-sql"><code><span class="org-keyword">SELECT</span> balance <span class="org-keyword">FROM</span> accounts <span class="org-keyword">WHERE</span> id = 1;
   <span class="org-comment-delimiter">-- </span><span class="org-comment">returns 100
 </span>
 <span class="org-comment-delimiter">-- </span><span class="org-comment">application checks: are there sufficient funds?
@@ -53,7 +53,7 @@ transaction to pay a debt:
 
 <span class="org-comment-delimiter">-- </span><span class="org-comment">now the credit
 </span><span class="org-keyword">UPDATE</span> accounts <span class="org-keyword">SET</span> balance = balance + 100 <span class="org-keyword">WHERE</span> id = 2;
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -74,14 +74,14 @@ assembles a transaction that looks (conceptually) like this:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-yaml"><span class="org-variable-name">transaction</span>:
+<pre class="src src-yaml"><code><span class="org-variable-name">transaction</span>:
     <span class="org-variable-name">start_time</span>: xxx
 
 <span class="org-variable-name">writes</span>:
     <span class="org-variable-name">accounts</span>:
         <span class="org-variable-name">1</span>: { <span class="org-variable-name">balance</span>: 0   }
         <span class="org-variable-name">2</span>: { <span class="org-variable-name">balance</span>: 200 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -102,9 +102,9 @@ the transaction to the journal (more on this later).
 </p>
 </div>
 </div>
-<div id="outline-container-org8ba2ad0" class="outline-3">
-<h3 id="org8ba2ad0">Pipelining</h3>
-<div class="outline-text-3" id="text-org8ba2ad0">
+<div id="outline-container-org48fdbcf" class="outline-3">
+<h3 id="org48fdbcf">Pipelining</h3>
+<div class="outline-text-3" id="text-org48fdbcf">
 <p>
 The journal&rsquo;s API supports <i>pipelining</i>, which is to say that the Adjudicator
 doesn&rsquo;t need to wait for an acknowledgment before committing the new
@@ -150,11 +150,11 @@ around <code>async</code> concepts.</i>
 </p>
 </div>
 </div>
-<div id="outline-container-org17f2a54" class="outline-3">
-<h3 id="org17f2a54">Availability</h3>
-<div class="outline-text-3" id="text-org17f2a54">
+<div id="outline-container-org2f1669c" class="outline-3">
+<h3 id="org2f1669c">Availability</h3>
+<div class="outline-text-3" id="text-org2f1669c">
 
-<figure id="org22c701c">
+<figure id="orge9b128f">
 <img src="images/adjudicator-leader-standby.png" alt="adjudicator-leader-standby.png">
 
 </figure>
@@ -200,11 +200,11 @@ windows.
 </p>
 </div>
 </div>
-<div id="outline-container-org0049b6e" class="outline-3">
-<h3 id="org0049b6e">Journals</h3>
-<div class="outline-text-3" id="text-org0049b6e">
+<div id="outline-container-org856aff5" class="outline-3">
+<h3 id="org856aff5">Journals</h3>
+<div class="outline-text-3" id="text-org856aff5">
 
-<figure id="orgd198c1f">
+<figure id="org5bf8d17">
 <img src="images/adjudicator-journals.png" alt="adjudicator-journals.png">
 
 </figure>
@@ -225,9 +225,9 @@ and I won&rsquo;t go into it here.
 </p>
 </div>
 </div>
-<div id="outline-container-org5bd4854" class="outline-3">
-<h3 id="org5bd4854">Scaling</h3>
-<div class="outline-text-3" id="text-org5bd4854">
+<div id="outline-container-org151952d" class="outline-3">
+<h3 id="org151952d">Scaling</h3>
+<div class="outline-text-3" id="text-org151952d">
 <p>
 The Adjudicator needs to scale when it runs out of CPU doing actual
 adjudication, or when the journals run out of bandwidth. In order to scale, the
@@ -255,9 +255,9 @@ dynamic, based on actual demand.
 </p>
 </div>
 </div>
-<div id="outline-container-org514e97b" class="outline-3">
-<h3 id="org514e97b">2PC</h3>
-<div class="outline-text-3" id="text-org514e97b">
+<div id="outline-container-org53012d8" class="outline-3">
+<h3 id="org53012d8">2PC</h3>
+<div class="outline-text-3" id="text-org53012d8">
 <p>
 If a split caused <code>id 1</code> and <code>id 2</code> to be owned by different Adjudicators, DSQL
 still needs to ensure <i>atomicity.</i> With traditional two-phased commit, the happy
@@ -286,7 +286,7 @@ the transaction to the <i>second</i> Adjudicator which will do concurrency contr
 </p>
 
 
-<figure id="org00a523f">
+<figure id="org5b9c433">
 <img src="images/adjudicator-hybrid-commit.png" alt="adjudicator-hybrid-commit.png">
 
 </figure>
@@ -316,9 +316,9 @@ explain how we solved in that in a future article.
 </p>
 </div>
 </div>
-<div id="outline-container-org165c017" class="outline-3">
-<h3 id="org165c017">Multi-Region</h3>
-<div class="outline-text-3" id="text-org165c017">
+<div id="outline-container-org5ea5ed7" class="outline-3">
+<h3 id="org5ea5ed7">Multi-Region</h3>
+<div class="outline-text-3" id="text-org5ea5ed7">
 <p>
 In a multi-Region deployment, <i>each DSQL cluster</i> has its own Adjudicators with
 active redundancy in three Availability Zones. Their journals are synchronized
@@ -337,9 +337,9 @@ other Region has acknowledged the commit for it to be considered durable.
 </p>
 </div>
 </div>
-<div id="outline-container-org942a1ca" class="outline-3">
-<h3 id="org942a1ca">Future stamping</h3>
-<div class="outline-text-3" id="text-org942a1ca">
+<div id="outline-container-orgb680a10" class="outline-3">
+<h3 id="orgb680a10">Future stamping</h3>
+<div class="outline-text-3" id="text-orgb680a10">
 <p>
 The commit timestamp is picked by the (committer) Adjudicator. This value is
 picked to be a time &ldquo;in the future&rdquo;. We use a combination of the TimeSync
@@ -375,9 +375,9 @@ continue to be local, fast, and strongly consistent.
 </p>
 </div>
 </div>
-<div id="outline-container-orgbcfaff4" class="outline-3">
-<h3 id="orgbcfaff4">Other SQL features</h3>
-<div class="outline-text-3" id="text-orgbcfaff4">
+<div id="outline-container-org74d38f5" class="outline-3">
+<h3 id="org74d38f5">Other SQL features</h3>
+<div class="outline-text-3" id="text-org74d38f5">
 <p>
 The Adjudicator is not constrained to <i>only</i> offering write-write conflict
 detection. Let&rsquo;s talk about two features that DSQL doesn&rsquo;t currently offer:
@@ -392,11 +392,11 @@ all debit-credits:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-comment-delimiter">-- </span><span class="org-comment">as before: do the payment
+<pre class="src src-sql"><code><span class="org-comment-delimiter">-- </span><span class="org-comment">as before: do the payment
 </span>
 <span class="org-keyword">INSERT</span> <span class="org-keyword">INTO</span> audit (payer_id, payee_id, amount)
   <span class="org-keyword">VALUES</span> (1, 2, 100);
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -405,8 +405,8 @@ subsequent transaction that tried to delete one of the accounts:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">DELETE</span> <span class="org-keyword">FROM</span> accounts <span class="org-keyword">WHERE</span> id = 1;
-</pre>
+<pre class="src src-sql"><code><span class="org-keyword">DELETE</span> <span class="org-keyword">FROM</span> accounts <span class="org-keyword">WHERE</span> id = 1;
+</code></pre>
 </div>
 
 <p>
@@ -432,13 +432,13 @@ write-exists conflict. So the transaction might look like:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-yaml"><span class="org-variable-name">transaction</span>:
+<pre class="src src-yaml"><code><span class="org-variable-name">transaction</span>:
     <span class="org-variable-name">start_time</span>: xxx
 
 <span class="org-variable-name">writes</span>:
     <span class="org-variable-name">accounts</span>:
         <span class="org-variable-name">1</span>: DELETE
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -447,7 +447,7 @@ the Adjudicator to ensure the row still exists:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-yaml"><span class="org-variable-name">transaction</span>:
+<pre class="src src-yaml"><code><span class="org-variable-name">transaction</span>:
     <span class="org-variable-name">start_time</span>: xxx
 
 <span class="org-variable-name">writes</span>:
@@ -456,7 +456,7 @@ the Adjudicator to ensure the row still exists:
 
 <span class="org-variable-name">exists</span>:
     <span class="org-variable-name">accounts</span>: [1, 2]
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -474,9 +474,9 @@ that nothing it read was changed since it started its transaction.
 </p>
 </div>
 </div>
-<div id="outline-container-org89723c8" class="outline-3">
-<h3 id="org89723c8">Summary</h3>
-<div class="outline-text-3" id="text-org89723c8">
+<div id="outline-container-org8837d0e" class="outline-3">
+<h3 id="org8837d0e">Summary</h3>
+<div class="outline-text-3" id="text-org8837d0e">
 <p>
 The Adjudicator is a critical part of the DSQL architecture, responsible for
 concurrency control, atomicity, durability across Availability Zones or Regions,

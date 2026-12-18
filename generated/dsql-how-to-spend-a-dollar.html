@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-23 Sat 10:52 -->
+<!-- 2026-12-18 Fri 01:49 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: How to spend a dollar</title>
@@ -11,16 +11,16 @@
 <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
 <link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
-<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css?v=20261208" />
 </head>
 <body>
 <div id="preamble" class="status">
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-org320667b" class="outline-2">
-<h2 id="org320667b">Aurora DSQL: How to spend a dollar</h2>
-<div class="outline-text-2" id="text-org320667b">
+<div id="outline-container-org0cf4164" class="outline-2">
+<h2 id="org0cf4164">Aurora DSQL: How to spend a dollar</h2>
+<div class="outline-text-2" id="text-org0cf4164">
 <p>
 From <a href="https://aws.amazon.com/rds/aurora/dsql/pricing/">Amazon Aurora DSQL pricing</a>:
 </p>
@@ -46,7 +46,7 @@ only charged for one logical copy of your data.
 </colgroup>
 <thead>
 <tr>
-<th scope="col" class="org-left">&#xa0;</th>
+<th scope="col" class="org-left">&nbsp;</th>
 <th scope="col" class="org-left">Pricing</th>
 </tr>
 </thead>
@@ -68,8 +68,8 @@ Let&rsquo;s try it out!
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">aws dsql create-cluster
-</pre>
+<pre class="src src-sh"><code>aws dsql create-cluster
+</code></pre>
 </div>
 
 <p>
@@ -79,7 +79,7 @@ Now, open the CloudWatch Metrics page (<a href="https://us-west-2.console.aws.am
 </p>
 
 
-<figure id="org581ebee">
+<figure id="org8e0c62a">
 <img src="images/cluster-metric-search.png" alt="cluster-metric-search.png">
 
 </figure>
@@ -102,7 +102,7 @@ As a tip: add the <i>LAST</i> label to this metric as an easy way to see the
 </p>
 
 
-<figure id="org8ed07b0">
+<figure id="org5d0f181">
 <img src="images/cluster-last-label.png" alt="cluster-last-label.png">
 
 </figure>
@@ -112,9 +112,9 @@ Now, let&rsquo;s connect<sup><a id="fnr.1" class="footref" href="#fn.1" role="do
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">pdsql --host eeabudmkwmmtmthonm3xg3tj4u.dsql.us-west-2.on.aws <span class="org-sh-escaped-newline">\</span>
+<pre class="src src-sh"><code>pdsql --host eeabudmkwmmtmthonm3xg3tj4u.dsql.us-west-2.on.aws <span class="org-sh-escaped-newline">\</span>
     --user admin --dbname postgres
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -122,11 +122,11 @@ Now, let&rsquo;s create a test table:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">test</span> (
+<pre class="src src-sql"><code><span class="org-keyword">create</span> <span class="org-keyword">table</span> <span class="org-function-name">test</span> (
     id uuid <span class="org-keyword">primary</span> <span class="org-keyword">key</span> <span class="org-keyword">default</span> gen_random_uuid(),
     content text
 );
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -141,7 +141,7 @@ CloudWatch search. Keep size, then select all the DPU metrics:
 </p>
 
 
-<figure id="orgf72d034">
+<figure id="org52712bb">
 <img src="images/cluster-metric-search-all.png" alt="cluster-metric-search-all.png">
 
 </figure>
@@ -154,7 +154,7 @@ something like this:
 </p>
 
 
-<figure id="org70bd2b9">
+<figure id="orga55a423">
 <img src="images/cluster-new-table.png" alt="cluster-new-table.png">
 
 </figure>
@@ -252,7 +252,7 @@ see the same values as in the screenshot:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-nil">Time range: 2025-06-01T00:00:00Z to 2025-06-02T23:49:29Z
+<pre class="src src-nil"><code>Time range: 2025-06-01T00:00:00Z to 2025-06-02T23:49:29Z
 ======= Cluster Summary =======
 Storage Size:    7.81 KB
 
@@ -267,7 +267,7 @@ DPU Cost:        $0 (at $8.00 per 1M DPU units)
 Storage Cost:    $.000002 (monthly)
 Total Monthly:   $.000002
 ==============================
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -276,9 +276,9 @@ single transaction:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql"><span class="org-keyword">insert</span> <span class="org-keyword">into</span> test (content)
+<pre class="src src-sql"><code><span class="org-keyword">insert</span> <span class="org-keyword">into</span> test (content)
     <span class="org-keyword">select</span> md5(random()::text) <span class="org-keyword">from</span> generate_series(1, 1000);
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -286,7 +286,7 @@ Let&rsquo;s wait a minute for the metrics to come through..
 </p>
 
 <div class="org-src-container">
-<pre class="src src-nil">======= Cluster Summary =======
+<pre class="src src-nil"><code>======= Cluster Summary =======
 Storage Size:    81.64 KB
 
 ======= DPU Usage Summary (Month to Date) =======
@@ -300,7 +300,7 @@ DPU Cost:        $0 (at $8.00 per 1M DPU units)
 Storage Cost:    $.000026 (monthly)
 Total Monthly:   $.000026
 ==============================
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -313,9 +313,9 @@ help. You can find it <a href="https://github.com/marcbowes/dsql-gen">on GitHub<
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">cargo run --release -- run --identifier iuabud4nzbnltlpohbkt72tkxe <span class="org-sh-escaped-newline">\</span>
+<pre class="src src-sh"><code>cargo run --release -- run --identifier iuabud4nzbnltlpohbkt72tkxe <span class="org-sh-escaped-newline">\</span>
     --batches 9 --concurrency 1 --workload tiny --rows 1000
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -326,16 +326,16 @@ done, let&rsquo;s check what happened.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">=&gt; <span class="org-keyword">select</span> <span class="org-builtin">count</span>(*) <span class="org-keyword">from</span> test;
+<pre class="src src-sql"><code>=&gt; <span class="org-keyword">select</span> <span class="org-builtin">count</span>(*) <span class="org-keyword">from</span> test;
  <span class="org-builtin">count</span>
 <span class="org-comment-delimiter">-------</span><span class="org-comment">
 </span> 10000
 (1 <span class="org-type">row</span>)
-</pre>
+</code></pre>
 </div>
 
 <div class="org-src-container">
-<pre class="src src-nil">======= Cluster Summary =======
+<pre class="src src-nil"><code>======= Cluster Summary =======
 Storage Size:    693.82 KB
 
 ======= DPU Usage Summary (Month to Date) =======
@@ -349,7 +349,7 @@ DPU Cost:        $.0005 (at $8.00 per 1M DPU units)
 Storage Cost:    $.000228 (monthly)
 Total Monthly:   $.000728
 ==============================
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -359,8 +359,8 @@ rows:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-nil">--batches 12500 --concurrency 10 --workload tiny --rows 1000
-</pre>
+<pre class="src src-nil"><code>--batches 12500 --concurrency 10 --workload tiny --rows 1000
+</code></pre>
 </div>
 
 <p>
@@ -368,12 +368,12 @@ That took about 13 minutes for me, averaging about 1.3 MiB/sec.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">=&gt; <span class="org-keyword">select</span> <span class="org-builtin">count</span>(*) <span class="org-keyword">from</span> test;
+<pre class="src src-sql"><code>=&gt; <span class="org-keyword">select</span> <span class="org-builtin">count</span>(*) <span class="org-keyword">from</span> test;
   <span class="org-builtin">count</span>
 <span class="org-comment-delimiter">----------</span><span class="org-comment">
 </span> 12510000
 (1 <span class="org-type">row</span>)
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -381,7 +381,7 @@ Cool. Twelve and a half million rows. What did that cost?
 </p>
 
 <div class="org-src-container">
-<pre class="src src-nil">======= Cluster Summary =======
+<pre class="src src-nil"><code>======= Cluster Summary =======
 Storage Size:    850.70 MB
 
 ======= DPU Usage Summary (Month to Date) =======
@@ -395,7 +395,7 @@ DPU Cost:        $.7156 (at $8.00 per 1M DPU units)
 Storage Cost:    $.280729 (monthly)
 Total Monthly:   $.996329
 ==============================
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -403,7 +403,7 @@ Or, on the console:
 </p>
 
 
-<figure id="org7d58e45">
+<figure id="org0bcc9d7">
 <img src="images/cluster-loaded.png" alt="cluster-loaded.png">
 
 </figure>
@@ -417,12 +417,12 @@ day would cost me about a penny.
 </p>
 
 <p>
-And actually&#x2026; I haven&rsquo;t even spent $0.7156 on DPUs either thanks to the Free
+And actually&hellip; I haven&rsquo;t even spent $0.7156 on DPUs either thanks to the Free
 Tier. Which means if I delete this cluster now, I&rsquo;ll have spent $0.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">$ aws dsql update-cluster --no-deletion-protection <span class="org-sh-escaped-newline">\</span>
+<pre class="src src-sh"><code>$ aws dsql update-cluster --no-deletion-protection <span class="org-sh-escaped-newline">\</span>
     --identifier eqabud4pumt3rcvzzmw2odw55m
 {
     <span class="org-string">"identifier"</span>: <span class="org-string">"eqabud4pumt3rcvzzmw2odw55m"</span>,
@@ -438,7 +438,7 @@ $ aws dsql delete-cluster --identifier eqabud4pumt3rcvzzmw2odw55m
     <span class="org-string">"status"</span>: <span class="org-string">"DELETING"</span>,
     <span class="org-string">"creationTime"</span>: <span class="org-string">"2025-06-02T17:15:08.513000-07:00"</span>
 }
-</pre>
+</code></pre>
 </div>
 
 <p>

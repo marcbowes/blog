@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-23 Sat 10:52 -->
+<!-- 2026-12-18 Fri 01:49 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Troubleshooting problems with DSQL auth</title>
@@ -11,16 +11,16 @@
 <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
 <link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
-<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css?v=20261208" />
 </head>
 <body>
 <div id="preamble" class="status">
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-orgbf99332" class="outline-2">
-<h2 id="orgbf99332">Troubleshooting problems with DSQL auth</h2>
-<div class="outline-text-2" id="text-orgbf99332">
+<div id="outline-container-orgbd7cae7" class="outline-2">
+<h2 id="orgbd7cae7">Troubleshooting problems with DSQL auth</h2>
+<div class="outline-text-2" id="text-orgbd7cae7">
 <p>
 In this article, we&rsquo;ll look at some of the common ways folks get tripped up
 configuring their clients and credentials.
@@ -37,24 +37,24 @@ If you&rsquo;re looking for automated help, try <a href="https://github.com/marc
 at the end of this article.
 </p>
 </div>
-<div id="outline-container-org7f00e52" class="outline-3">
-<h3 id="org7f00e52">Fundamentals</h3>
-<div class="outline-text-3" id="text-org7f00e52">
+<div id="outline-container-org94a23d7" class="outline-3">
+<h3 id="org94a23d7">Fundamentals</h3>
+<div class="outline-text-3" id="text-org94a23d7">
 <p>
 Before we get into common gotchas, we need to be able to connect!
 </p>
 </div>
-<div id="outline-container-org894e5ab" class="outline-4">
-<h4 id="org894e5ab">Network connectivity</h4>
-<div class="outline-text-4" id="text-org894e5ab">
+<div id="outline-container-orge43592b" class="outline-4">
+<h4 id="orge43592b">Network connectivity</h4>
+<div class="outline-text-4" id="text-orge43592b">
 <p>
 Make sure you have network connectivity to your cluster. You can run the
 following command to test connectivity:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">openssl s_client -connect $<span class="org-variable-name">YOUR_CLUSTER_ENDPOINT</span>:5432
-</pre>
+<pre class="src src-sh"><code>openssl s_client -connect $<span class="org-variable-name">YOUR_CLUSTER_ENDPOINT</span>:5432
+</code></pre>
 </div>
 
 <p>
@@ -62,8 +62,8 @@ If you don&rsquo;t have <code>openssl</code> installed, you can try:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-type">echo</span> | nc $<span class="org-variable-name">YOUR_CLUSTER_ENDPOINT</span> 5432 &amp;&amp; <span class="org-type">echo</span> <span class="org-string">"network access validated"</span>
-</pre>
+<pre class="src src-sh"><code><span class="org-type">echo</span> | nc $<span class="org-variable-name">YOUR_CLUSTER_ENDPOINT</span> 5432 &amp;&amp; <span class="org-type">echo</span> <span class="org-string">"network access validated"</span>
+</code></pre>
 </div>
 
 <p>
@@ -76,9 +76,9 @@ If you do not have network access, or the TLS validation fails:
 </ul>
 </div>
 </div>
-<div id="outline-container-org7f03775" class="outline-4">
-<h4 id="org7f03775">Client configuration</h4>
-<div class="outline-text-4" id="text-org7f03775">
+<div id="outline-container-org53d074d" class="outline-4">
+<h4 id="org53d074d">Client configuration</h4>
+<div class="outline-text-4" id="text-org53d074d">
 <p>
 When you connect to DSQL, you use a standard Postgres client or driver.
 </p>
@@ -95,9 +95,9 @@ We recommend setting <code>export SSLMODE=require</code> when using <code>libpq<
 </div>
 </div>
 </div>
-<div id="outline-container-org9b53299" class="outline-3">
-<h3 id="org9b53299">Incorrectly configured AWS SDK</h3>
-<div class="outline-text-3" id="text-org9b53299">
+<div id="outline-container-orgf01c0fe" class="outline-3">
+<h3 id="orgf01c0fe">Incorrectly configured AWS SDK</h3>
+<div class="outline-text-3" id="text-orgf01c0fe">
 <p>
 In order to generate authentication tokens, your SDK must:
 </p>
@@ -120,8 +120,8 @@ aren&rsquo;t set by running:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">env | <span class="org-type">grep</span> AWS_
-</pre>
+<pre class="src src-sh"><code>env | <span class="org-type">grep</span> AWS_
+</code></pre>
 </div>
 
 <p>
@@ -137,9 +137,9 @@ the cluster endpoint. You must manually ensure the region is correct.
 </p>
 </div>
 </div>
-<div id="outline-container-org5bfec02" class="outline-3">
-<h3 id="org5bfec02">Expired credentials</h3>
-<div class="outline-text-3" id="text-org5bfec02">
+<div id="outline-container-org627c1c3" class="outline-3">
+<h3 id="org627c1c3">Expired credentials</h3>
+<div class="outline-text-3" id="text-org627c1c3">
 <p>
 When using <i>long-lived</i> credentials (for an IAM User), make sure these
 credentials are not expired. You can do that by looking in the IAM console.
@@ -153,25 +153,25 @@ for.
 </p>
 </div>
 </div>
-<div id="outline-container-org163fee6" class="outline-3">
-<h3 id="org163fee6">Credentials for the wrong account</h3>
-<div class="outline-text-3" id="text-org163fee6">
+<div id="outline-container-org0517894" class="outline-3">
+<h3 id="org0517894">Credentials for the wrong account</h3>
+<div class="outline-text-3" id="text-org0517894">
 <p>
 Sometimes you have valid credentials, but for the wrong account. Make sure
 you&rsquo;re using the AWS account you&rsquo;re expecting to use.
 </p>
 </div>
 </div>
-<div id="outline-container-org2286868" class="outline-3">
-<h3 id="org2286868">Missing or incorrect IAM Policy</h3>
-<div class="outline-text-3" id="text-org2286868">
+<div id="outline-container-org0b5a086" class="outline-3">
+<h3 id="org0b5a086">Missing or incorrect IAM Policy</h3>
+<div class="outline-text-3" id="text-org0b5a086">
 <p>
 When connecting to a DSQL cluster, the caller must have the following policy
 <span class="underline">when connecting as the &ldquo;admin&rdquo; user</span>:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-json">{
+<pre class="src src-json"><code>{
 <span class="org-keyword">"Version"</span> : <span class="org-string">"2012-10-17"</span>,
   <span class="org-keyword">"Statement"</span> : [
     {
@@ -183,7 +183,7 @@ When connecting to a DSQL cluster, the caller must have the following policy
     }
   ]
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -191,12 +191,12 @@ When connecting to a DSQL cluster, the caller must have the following policy
 </p>
 
 <div class="org-src-container">
-<pre class="src src-json">{
+<pre class="src src-json"><code>{
   <span class="org-keyword">"Effect"</span>: <span class="org-string">"Allow"</span>,
   <span class="org-keyword">"Action"</span>: <span class="org-string">"dsql:DbConnect"</span>,
   <span class="org-keyword">"Resource"</span>: <span class="org-string">"*"</span>
 }
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -217,17 +217,17 @@ note that using this API requires that you authorize its use.
 </p>
 </div>
 </div>
-<div id="outline-container-org7e4a753" class="outline-3">
-<h3 id="org7e4a753">Missing or incorrect Postgres GRANT</h3>
-<div class="outline-text-3" id="text-org7e4a753">
+<div id="outline-container-orgd33694f" class="outline-3">
+<h3 id="orgd33694f">Missing or incorrect Postgres GRANT</h3>
+<div class="outline-text-3" id="text-orgd33694f">
 <p>
 Users other than &ldquo;admin&rdquo; need an explicit <code>GRANT</code>, added by running the
 following statement as the &ldquo;admin&rdquo; user:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">AWS IAM <span class="org-keyword">GRANT</span> example <span class="org-keyword">TO</span> <span class="org-string">'arn:aws:iam::012345678912:role/example'</span>;
-</pre>
+<pre class="src src-sql"><code>AWS IAM <span class="org-keyword">GRANT</span> example <span class="org-keyword">TO</span> <span class="org-string">'arn:aws:iam::012345678912:role/example'</span>;
+</code></pre>
 </div>
 
 <p>
@@ -235,18 +235,18 @@ You can view all existing grants with:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sql">postgres=&gt; <span class="org-keyword">select</span> * <span class="org-keyword">from</span> sys.iam_pg_role_mappings;
+<pre class="src src-sql"><code>postgres=&gt; <span class="org-keyword">select</span> * <span class="org-keyword">from</span> sys.iam_pg_role_mappings;
  iam_oid |                  arn                   | pg_role_oid | pg_role_name | grantor_pg_role_oid | grantor_pg_role_name
 <span class="org-comment-delimiter">---------</span><span class="org-comment">+----------------------------------------+-------------+--------------+---------------------+----------------------
 </span>   26398 | arn:aws:iam::012345678912:<span class="org-keyword">role</span>/example |       26396 | example      |               15579 | <span class="org-keyword">admin</span>
 (1 <span class="org-type">row</span>)
-</pre>
+</code></pre>
 </div>
 </div>
 </div>
-<div id="outline-container-org4acb41c" class="outline-3">
-<h3 id="org4acb41c">DSQL auth troubleshooter</h3>
-<div class="outline-text-3" id="text-org4acb41c">
+<div id="outline-container-org87c467f" class="outline-3">
+<h3 id="org87c467f">DSQL auth troubleshooter</h3>
+<div class="outline-text-3" id="text-org87c467f">
 <p>
 The <a href="https://github.com/marcbowes/dsql-auth-troubleshooter">DSQL auth troubleshooter</a> project on GitHub automates many of the above
 checks and provides inline guidance when it discovers errors.
@@ -257,9 +257,9 @@ To install from source, run:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh"><span class="org-comment-delimiter"># </span><span class="org-comment">Visit https://rustup.rs/ if you don't have Rust installed
+<pre class="src src-sh"><code><span class="org-comment-delimiter"># </span><span class="org-comment">Visit https://rustup.rs/ if you don't have Rust installed
 </span>cargo install --git https://github.com/marcbowes/dsql-auth-troubleshooter.git --branch main
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -267,11 +267,11 @@ After which you should be able to use the tool:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">dsql-auth-troubleshooter <span class="org-sh-escaped-newline">\</span>
+<pre class="src src-sh"><code>dsql-auth-troubleshooter <span class="org-sh-escaped-newline">\</span>
     --cluster-endpoint $<span class="org-variable-name">YOUR_CLUSTER_ID</span>.dsql.$<span class="org-variable-name">AWS_REGION</span>.on.aws <span class="org-sh-escaped-newline">\</span>
     --user $<span class="org-variable-name">YOUR_POSTGRES_USER</span> <span class="org-sh-escaped-newline">\</span>
     --region $<span class="org-variable-name">AWS_REGION</span>
-</pre>
+</code></pre>
 </div>
 
 <p>

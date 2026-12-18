@@ -14,8 +14,8 @@
   <link>https://marc-bowes.com</link>
   <description><![CDATA[]]></description>
   <language>en</language>
-  <pubDate>Sat, 12 Dec 2026 07:12:39 -0800</pubDate>
-  <lastBuildDate>Sat, 12 Dec 2026 07:12:39 -0800</lastBuildDate>
+  <pubDate>Fri, 18 Dec 2026 01:49:52 -0800</pubDate>
+  <lastBuildDate>Fri, 18 Dec 2026 01:49:52 -0800</lastBuildDate>
   <generator>Emacs 32.0 Org-mode 9.8.9</generator>
   <webMaster>bowes@amazon.com (Marc Bowes)</webMaster>
   <image>
@@ -24,6 +24,31 @@
     <link>https://marc-bowes.com</link>
   </image>
 
+  <item>
+    <title>Aurora DSQL: Major Version Upgrades</title>
+    <link>https://marc-bowes.com/dsql-mvu.html</link>
+    <author>bowes@amazon.com (Marc Bowes)</author>
+    <guid isPermaLink="false">https://marc-bowes.com/dsql-mvu.html</guid>
+    <pubDate>Fri, 11 Dec 2026 00:00:00 -0800</pubDate>
+
+    <description><![CDATA[<p>
+Aurora DSQL: Major Version Upgrades
+</p>
+
+<p>
+<i>This is an article about how Aurora DSQL will support zero downtime Major
+Version Upgrades. This capability is currently in Public Preview, in a form we
+call "early-access" (no signup required). You can try it out today.</i>
+</p>
+
+<p>
+Databases continue to get better over time. More features, better performance,
+security improvements. Some of these improvements are "minor", while others are
+"major". Minor versions are easier to adopt by design, as maintainers
+intentionally limit the kinds of changes they will make between minor versions.
+</p>
+]]></description>
+  </item>
   <item>
     <title>Aurora DSQL: Snapshots</title>
     <link>https://marc-bowes.com/dsql-snapshots.html</link>
@@ -225,7 +250,7 @@ storage, it can be queried by future transactions.
 </p>
 
 
-<figure id="org7c58230">
+<figure id="orgae94471">
 <img src="images/circle1.png" alt="circle1.png">
 
 </figure>
@@ -312,9 +337,9 @@ connections were fast and snappy - as they should be! But, when connecting
 <i>without using the VPN</i>, their connections were taking around 3 seconds.
 Curiously, this was only happening when in the AWS offices.
 </p>
-<div id="outline-container-orgef235e1" class="outline-3">
-<h3 id="orgef235e1">Discovery</h3>
-<div class="outline-text-3" id="text-orgef235e1">
+<div id="outline-container-org8dca737" class="outline-3">
+<h3 id="org8dca737">Discovery</h3>
+<div class="outline-text-3" id="text-org8dca737">
 <p>
 The trigger for this discovery was the public Preview of Aurora DSQL at
 re:Invent 2024. Before the public release, access to DSQL had been restricted,

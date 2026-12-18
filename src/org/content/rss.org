@@ -1,11 +1,29 @@
 #+TITLE: marc-bowes.com
 
+* [[file:/Users/bowes/code/blog/src/org/content/dsql-mvu.org][Aurora DSQL: Major Version Upgrades]]
+:PROPERTIES:
+:RSS_PERMALINK: dsql-mvu.html
+:RSS_TITLE: Aurora DSQL: Major Version Upgrades
+:PUBDATE:  2026-12-11
+:ID:       ee30da18-926e-470a-924c-2322c0180310
+:END:
+#+setupfile: ../templates/level0.org
+Aurora DSQL: Major Version Upgrades
+
+/This is an article about how Aurora DSQL will support zero downtime Major
+Version Upgrades. This capability is currently in Public Preview, in a form we
+call "early-access" (no signup required). You can try it out today./
+
+Databases continue to get better over time. More features, better performance,
+security improvements. Some of these improvements are "minor", while others are
+"major". Minor versions are easier to adopt by design, as maintainers
+intentionally limit the kinds of changes they will make between minor versions.
 * [[file:/Users/bowes/code/blog/src/org/content/dsql-snapshots.org][Aurora DSQL: Snapshots]]
 :PROPERTIES:
 :RSS_PERMALINK: dsql-snapshots.html
 :RSS_TITLE: Aurora DSQL: Snapshots
 :PUBDATE:  2026-12-07
-:ID:       2bd46457-3ea8-4e16-ba68-252007c0f6a9
+:ID:       48540a09-6db2-474c-904f-9c2bea269fd2
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: Snapshots
@@ -22,7 +40,7 @@ transactions continuously:
 :RSS_PERMALINK: dsql-auth-troubleshooting.html
 :RSS_TITLE: Troubleshooting problems with DSQL auth
 :PUBDATE:  2026-05-23
-:ID:       4f048040-f5c6-4879-9824-63f1f691ebe6
+:ID:       7a3d007a-8585-4ec4-9525-ecd73d7a0354
 :END:
 #+setupfile: ../templates/level0.org
 
@@ -39,7 +57,7 @@ work end to end.
 :RSS_PERMALINK: dsql-adjudicator.html
 :RSS_TITLE: Aurora DSQL: The Adjudicator
 :PUBDATE:  2026-05-22
-:ID:       e17b7321-59df-481d-b0a8-ac9a7a5f8faa
+:ID:       b0786208-b0e3-4c39-acf5-c12337c5e9aa
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: The Adjudicator
@@ -58,7 +76,7 @@ the many (many) challenges in getting this right.
 :RSS_PERMALINK: dsql-coupler.html
 :RSS_TITLE: Aurora DSQL: Meet Coupler
 :PUBDATE:  2026-05-13
-:ID:       49eac3dc-edf8-4590-bcf0-f5e524155030
+:ID:       8a15a4ba-bacb-48d2-b9cd-fae1c1a5501f
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: Meet Coupler
@@ -71,7 +89,7 @@ From /the [[file:dsql-circle-of-life.org][Circle of Life]]/:
 :RSS_PERMALINK: dsql-pce.html
 :RSS_TITLE: Aurora DSQL: Pushdown Compute Engine
 :PUBDATE:  2025-09-04
-:ID:       0f06e7d9-c87e-47e4-9822-597d5feab845
+:ID:       c616c1dc-8381-436a-ad71-743502585230
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: Pushdown Compute Engine
@@ -89,7 +107,7 @@ a new concept for relational databases. Aurora PostgreSQL looks like this:
 :RSS_PERMALINK: dsql-tpcb.html
 :RSS_TITLE: DSQL sucks at TPC-B
 :PUBDATE:  2025-07-02
-:ID:       dc7980e5-39a9-41ae-9d24-ece6001fbf17
+:ID:       ebc1dac2-8448-4504-a7de-4cb6a211c4db
 :END:
 #+setupfile: ../templates/level0.org
 DSQL sucks at TPC-B
@@ -105,7 +123,7 @@ and team made a fantastic video on the DoiT YouTube channel:
 :RSS_PERMALINK: dsql-tcpb.html
 :RSS_TITLE: DSQL sucks at TPC-B
 :PUBDATE:  2025-07-02
-:ID:       5265e945-37c6-4d21-b051-c5bbf58cb14e
+:ID:       87091719-c027-477c-9d3f-04301532afb4
 :END:
 #+setupfile: ../templates/level0.org
 DSQL sucks at TPC-B
@@ -116,7 +134,7 @@ This page is a redirect to [[file:dsql-tpcb.org]] because I can't spell.
 :RSS_PERMALINK: dsql-scales-to-zero.html
 :RSS_TITLE: Aurora DSQL scales to zero
 :PUBDATE:  2025-06-18
-:ID:       57042c98-d9f5-4ed3-a3d4-798f8a89bc09
+:ID:       d014bae6-9683-438d-9aeb-84366cdcab00
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL scales to zero
@@ -134,7 +152,7 @@ demand with zero infrastructure management and zero downtime maintenance.
 :RSS_PERMALINK: dsql-avoid-hot-keys.html
 :RSS_TITLE: Aurora DSQL Best Practices: Avoid Hot keys
 :PUBDATE:  2025-06-06
-:ID:       29a75f86-a77b-4d5e-8cae-2c7ac4933bd8
+:ID:       977db3b2-b1c6-41e4-9c58-2c0cee2c6985
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL Best Practices: Avoid hot keys
@@ -149,7 +167,7 @@ storage, it can be queried by future transactions.
 :RSS_PERMALINK: dsql-how-to-spend-a-dollar.html
 :RSS_TITLE: Aurora DSQL: How to spend a dollar
 :PUBDATE:  2025-06-02
-:ID:       d7214010-ea69-4177-9829-14ed9059fa33
+:ID:       c86145b5-653a-4542-9f85-0fc277013dba
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: How to spend a dollar
@@ -169,7 +187,7 @@ only charged for one logical copy of your data.
 :RSS_PERMALINK: dsql-circle-of-life.html
 :RSS_TITLE: Aurora DSQL and the Circle of Life
 :PUBDATE:  2025-05-23
-:ID:       1c7bf8a7-bb1d-426a-99b5-dc9a5259424c
+:ID:       7681aeaa-cc1b-42c7-9598-411be35d00f5
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL and the Circle of Life
@@ -186,7 +204,7 @@ reads     | {s}        |  apply changes
 :RSS_PERMALINK: postgres-direct-tls.html
 :RSS_TITLE: How direct TLS can speed up your connections
 :PUBDATE:  2025-05-21
-:ID:       74aa26f5-a3b3-43b8-aa32-2a98da6ebb6c
+:ID:       33f370c7-576c-4ef3-ac29-cd6d972c3c67
 :END:
 #+setupfile: ../templates/level0.org
 How direct TLS can speed up your connections
@@ -199,7 +217,7 @@ Curiously, this was only happening when in the AWS offices.
 
 ** Discovery
 :PROPERTIES:
-:ID:       8183726a-4279-4920-b5fd-af4989223dd8
+:ID:       d3212c5f-806d-4927-8138-8c8cad5781d1
 :END:
 
 The trigger for this discovery was the public Preview of Aurora DSQL at
@@ -211,7 +229,7 @@ with DSQL off-VPN, and realized it was slower - way slower - than before.
 :RSS_PERMALINK: dsql-auth.html
 :RSS_TITLE: Aurora DSQL: How authentication and authorization works
 :PUBDATE:  2025-05-13
-:ID:       c8f7b4c2-5c59-4c5d-9ea0-c0b59cacc6f5
+:ID:       ea804404-4d90-4e85-941d-2a94c63bbe36
 :END:
 #+setupfile: ../templates/level0.org
 Aurora DSQL: How authentication and authorization works

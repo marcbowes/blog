@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-05-23 Sat 10:52 -->
+<!-- 2026-12-18 Fri 01:49 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: Meet Coupler</title>
@@ -11,16 +11,16 @@
 <meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
 <link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
-<link rel="stylesheet" type="text/css" href="assets/css/site.css" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css?v=20261208" />
 </head>
 <body>
 <div id="preamble" class="status">
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-orgd883391" class="outline-2">
-<h2 id="orgd883391">Aurora DSQL: Meet Coupler</h2>
-<div class="outline-text-2" id="text-orgd883391">
+<div id="outline-container-org9617b71" class="outline-2">
+<h2 id="org9617b71">Aurora DSQL: Meet Coupler</h2>
+<div class="outline-text-2" id="text-org9617b71">
 <p>
 <i>AKA: CDC streaming in Aurora DSQL.</i>
 </p>
@@ -67,9 +67,9 @@ today&rsquo;s article, we&rsquo;re going to take a look at how the Coupler works
 the integration with KDS works.
 </p>
 </div>
-<div id="outline-container-orgdafe4cf" class="outline-3">
-<h3 id="orgdafe4cf">Creating a stream</h3>
-<div class="outline-text-3" id="text-orgdafe4cf">
+<div id="outline-container-orgadfbf69" class="outline-3">
+<h3 id="orgadfbf69">Creating a stream</h3>
+<div class="outline-text-3" id="text-orgadfbf69">
 <p>
 Before we get into how Coupler works, let&rsquo;s see what the user experience looks
 like. I&rsquo;m going to focus on the key steps, since the point of this article is
@@ -82,11 +82,11 @@ First, you create a KDS stream:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">aws kinesis create-stream <span class="org-sh-escaped-newline">\</span>
+<pre class="src src-sh"><code>aws kinesis create-stream <span class="org-sh-escaped-newline">\</span>
   --stream-name my-cdc-stream <span class="org-sh-escaped-newline">\</span>
   --stream-mode-details <span class="org-variable-name">StreamMode</span>=ON_DEMAND <span class="org-sh-escaped-newline">\</span>
   --max-record-size-in-kib 10240
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -94,13 +94,13 @@ Then, you tell DSQL where to publish it:
 </p>
 
 <div class="org-src-container">
-<pre class="src src-sh">aws dsql create-stream <span class="org-sh-escaped-newline">\</span>
+<pre class="src src-sh"><code>aws dsql create-stream <span class="org-sh-escaped-newline">\</span>
     --cluster-identifier cluster-id <span class="org-sh-escaped-newline">\</span>
     --target-definition <span class="org-string">'{"kinesis":{"streamArn":"kinesis-stream-arn","roleArn":"role-arn"}}'</span> <span class="org-sh-escaped-newline">\</span>
     --ordering UNORDERED <span class="org-sh-escaped-newline">\</span>
     --format JSON <span class="org-sh-escaped-newline">\</span>
     --tags <span class="org-string">'{"Name":"my-cdc-stream"}'</span>
-</pre>
+</code></pre>
 </div>
 
 <p>
@@ -121,9 +121,9 @@ that, let&rsquo;s talk about how the Coupler works.
 </p>
 </div>
 </div>
-<div id="outline-container-org99dc031" class="outline-3">
-<h3 id="org99dc031">Tail</h3>
-<div class="outline-text-3" id="text-org99dc031">
+<div id="outline-container-orge8dd139" class="outline-3">
+<h3 id="orge8dd139">Tail</h3>
+<div class="outline-text-3" id="text-orge8dd139">
 <p>
 When you create a DSQL stream, you&rsquo;re really sending an instruction to the
 Coupler to start to <i>tail</i> your cluster&rsquo;s journal. This is how the Coupler
@@ -131,7 +131,7 @@ learns about transactions:
 </p>
 
 
-<figure id="org136ec2c">
+<figure id="org9705985">
 <img src="images/coupler-tail.png" alt="coupler-tail.png">
 
 </figure>
@@ -157,7 +157,7 @@ that gives the Coupler everything it wants:
 </p>
 
 
-<figure id="orgc45a587">
+<figure id="org82cdd66">
 <img src="images/coupler-tail-fanout.png" alt="coupler-tail-fanout.png">
 
 </figure>
@@ -187,9 +187,9 @@ That&rsquo;s the input side, let&rsquo;s talk about the output next.
 </p>
 </div>
 </div>
-<div id="outline-container-orgce3b6b7" class="outline-3">
-<h3 id="orgce3b6b7">Publish</h3>
-<div class="outline-text-3" id="text-orgce3b6b7">
+<div id="outline-container-org229a4ed" class="outline-3">
+<h3 id="org229a4ed">Publish</h3>
+<div class="outline-text-3" id="text-org229a4ed">
 <p>
 The DSQL journal is formatted in a way that we (the DSQL team) chose. We picked
 a serialization format and ordering semantics. We optimized for speed, for
@@ -249,9 +249,9 @@ expect to see more options show up, and we might even pick a default.
 </p>
 </div>
 </div>
-<div id="outline-container-org62429b6" class="outline-3">
-<h3 id="org62429b6">Filtering and munging</h3>
-<div class="outline-text-3" id="text-org62429b6">
+<div id="outline-container-org1ef9e7d" class="outline-3">
+<h3 id="org1ef9e7d">Filtering and munging</h3>
+<div class="outline-text-3" id="text-org1ef9e7d">
 <p>
 The Coupler is also capable of filtering or other types of munging of
 transactions before it publishes to the sink.
@@ -291,9 +291,9 @@ cool.
 </p>
 </div>
 </div>
-<div id="outline-container-orga11792b" class="outline-3">
-<h3 id="orga11792b">Scaling</h3>
-<div class="outline-text-3" id="text-orga11792b">
+<div id="outline-container-org1daf149" class="outline-3">
+<h3 id="org1daf149">Scaling</h3>
+<div class="outline-text-3" id="text-org1daf149">
 <p>
 I don&rsquo;t want to get too into scaling in this article, partly because it&rsquo;s a
 little involved, and partly because it&rsquo;d be way easier to understand Coupler
@@ -305,7 +305,7 @@ So this is going to be a little hand-wavy, apologies. Here&rsquo;s the picture:
 </p>
 
 
-<figure id="org4d47e4a">
+<figure id="org047e0f2">
 <img src="images/coupler-scaling.png" alt="coupler-scaling.png">
 
 </figure>
@@ -346,9 +346,9 @@ portion of the journal, and configure the destination. Everything else follows.
 </p>
 </div>
 </div>
-<div id="outline-container-org831d4e6" class="outline-3">
-<h3 id="org831d4e6">What&rsquo;s next</h3>
-<div class="outline-text-3" id="text-org831d4e6">
+<div id="outline-container-org8afc2e0" class="outline-3">
+<h3 id="org8afc2e0">What&rsquo;s next</h3>
+<div class="outline-text-3" id="text-org8afc2e0">
 <p>
 CDC to Kinesis is the <i>first</i> thing we&rsquo;ve shipped on top of Coupler. We have a
 long list of things we&rsquo;d like to build next: more sinks, filtering by table,
@@ -358,9 +358,9 @@ think we should build. If there&rsquo;s a flavor of CDC you want, please let us 
 </p>
 </div>
 </div>
-<div id="outline-container-org22c5a4e" class="outline-3">
-<h3 id="org22c5a4e">Takeaways</h3>
-<div class="outline-text-3" id="text-org22c5a4e">
+<div id="outline-container-orge758557" class="outline-3">
+<h3 id="orge758557">Takeaways</h3>
+<div class="outline-text-3" id="text-orge758557">
 <p>
 In this post we&rsquo;ve taken a tour of <i>Coupler</i>, the service that publishes DSQL
 change data out to external sinks. Coupler subscribes to the journal just like
