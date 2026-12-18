@@ -58,3 +58,10 @@ design choices. If you have topics you're interested in, please reach out.
 - [[file:dsql-coupler.org][Aurora DSQL: Meet Coupler]] /aka how CDC works/
 - [[file:dsql-adjudicator.org][Aurora DSQL: The Adjudicator]]
 - [[file:dsql-snapshots.org][Aurora DSQL: Snapshots]]
+
+Here are some feature DSQL feature highlights. Usually, the AWS blog does a
+better job than I will in sharing specific steps or screenshots. Occasionally, I
+will highlight capabilities that I think deserve special mention beyond just
+How-To.
+
+- [[file:dsql-mvu.org][Aurora DSQL: Major Version Upgrades]]

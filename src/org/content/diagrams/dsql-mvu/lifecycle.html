@@ -1,0 +1,47 @@
+<div class="diagram" id="dg-lifecycle">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160" width="600" height="160" role="img" aria-label="The upgrade: allow, switch the default, drain, then decommission the old version">
+<title>The upgrade: allow, switch the default, drain, then decommission the old version</title>
+<rect x="16" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="68" y="62" text-anchor="middle" class="b" font-size="11.5">today</text>
+<rect x="24" y="78" width="88" height="24" rx="3" class="f solid read"/>
+<text x="68" y="90" text-anchor="middle" class="onfill b" font-size="11">MVR.2025.1</text>
+<polyline points="121,94 127,94" class="s ink"/>
+<polygon points="131,94 126,91.25 126,96.75" class="h ink"/>
+<rect x="132" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="184" y="62" text-anchor="middle" class="b" font-size="11.5">allow</text>
+<rect x="140" y="78" width="88" height="24" rx="3" class="f solid read"/>
+<text x="184" y="90" text-anchor="middle" class="onfill b" font-size="11">MVR.2025.1</text>
+<rect x="140" y="108" width="88" height="24" rx="3" class="f full"/>
+<text x="184" y="120" text-anchor="middle" class="" font-size="11">MVR.2026.1</text>
+<polyline points="237,94 243,94" class="s ink"/>
+<polygon points="247,94 242,91.25 242,96.75" class="h ink"/>
+<rect x="248" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="300" y="62" text-anchor="middle" class="b" font-size="11.5">switch default</text>
+<rect x="256" y="78" width="88" height="24" rx="3" class="f read"/>
+<text x="300" y="90" text-anchor="middle" class="" font-size="11">MVR.2025.1</text>
+<rect x="256" y="108" width="88" height="24" rx="3" class="f solid full"/>
+<text x="300" y="120" text-anchor="middle" class="onfill b" font-size="11">MVR.2026.1</text>
+<polyline points="353,94 359,94" class="s ink"/>
+<polygon points="363,94 358,91.25 358,96.75" class="h ink"/>
+<rect x="364" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="416" y="62" text-anchor="middle" class="b" font-size="11.5">drain</text>
+<rect x="372" y="78" width="88" height="24" rx="3" class="f read dim"/>
+<text x="416" y="90" text-anchor="middle" class="dim" font-size="11">MVR.2025.1</text>
+<rect x="372" y="108" width="88" height="24" rx="3" class="f solid full"/>
+<text x="416" y="120" text-anchor="middle" class="onfill b" font-size="11">MVR.2026.1</text>
+<polyline points="469,94 475,94" class="s ink"/>
+<polygon points="479,94 474,91.25 474,96.75" class="h ink"/>
+<rect x="480" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="532" y="62" text-anchor="middle" class="b" font-size="11.5">decommission</text>
+<rect x="488" y="78" width="88" height="24" rx="3" class="ghost"/>
+<text x="532" y="90" text-anchor="middle" class="soft" font-size="11">MVR.2025.1</text>
+<rect x="488" y="108" width="88" height="24" rx="3" class="f solid full"/>
+<text x="532" y="120" text-anchor="middle" class="onfill b" font-size="11">MVR.2026.1</text>
+<polyline points="132,44 132,38 468,38 468,44" class="s thin ok"/>
+<text x="300" y="26" text-anchor="middle" class="note tc ok" font-size="12">reversible: switch back, or cancel</text>
+<text x="532" y="26" text-anchor="middle" class="note tc bad" font-size="12">point of no return</text>
+<line x1="474" y1="34" x2="474" y2="148" class="s bad thick"/>
+<rect x="16" y="146" width="10" height="10" rx="2" class="f solid read"/>
+<text x="32" y="151" text-anchor="start" class="soft" font-size="10.5">solid = the default</text>
+</svg>
+</div>

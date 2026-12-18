@@ -14,8 +14,8 @@
   <link>https://marc-bowes.com</link>
   <description><![CDATA[]]></description>
   <language>en</language>
-  <pubDate>Tue, 08 Dec 2026 22:28:50 -0800</pubDate>
-  <lastBuildDate>Tue, 08 Dec 2026 22:28:50 -0800</lastBuildDate>
+  <pubDate>Sat, 12 Dec 2026 07:12:39 -0800</pubDate>
+  <lastBuildDate>Sat, 12 Dec 2026 07:12:39 -0800</lastBuildDate>
   <generator>Emacs 32.0 Org-mode 9.8.9</generator>
   <webMaster>bowes@amazon.com (Marc Bowes)</webMaster>
   <image>
@@ -225,7 +225,7 @@ storage, it can be queried by future transactions.
 </p>
 
 
-<figure id="orgdac50c1">
+<figure id="org7c58230">
 <img src="images/circle1.png" alt="circle1.png">
 
 </figure>
@@ -312,9 +312,9 @@ connections were fast and snappy - as they should be! But, when connecting
 <i>without using the VPN</i>, their connections were taking around 3 seconds.
 Curiously, this was only happening when in the AWS offices.
 </p>
-<div id="outline-container-orgacd34de" class="outline-3">
-<h3 id="orgacd34de">Discovery</h3>
-<div class="outline-text-3" id="text-orgacd34de">
+<div id="outline-container-orgef235e1" class="outline-3">
+<h3 id="orgef235e1">Discovery</h3>
+<div class="outline-text-3" id="text-orgef235e1">
 <p>
 The trigger for this discovery was the public Preview of Aurora DSQL at
 re:Invent 2024. Before the public release, access to DSQL had been restricted,

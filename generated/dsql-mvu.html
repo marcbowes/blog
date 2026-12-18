@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 2026-12-18 Fri 01:24 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aurora DSQL: Major Version Upgrades</title>
+<meta name="author" content="Marc Bowes" />
+<meta name="generator" content="Org Mode" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#f5efe2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+<link rel="alternate" type="application/rss+xml" href="rss.xml" title="rss feed" />
+<link rel="stylesheet" type="text/css" href="assets/css/site.css?v=20261208" />
+</head>
+<body>
+<div id="preamble" class="status">
+<header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
+</div>
+<div id="content" class="content">
+<div id="outline-container-org492b51a" class="outline-2">
+<h2 id="org492b51a">Aurora DSQL: Major Version Upgrades</h2>
+<div class="outline-text-2" id="text-org492b51a">
+<p>
+<i>This is an article about how Aurora DSQL will support zero downtime Major
+Version Upgrades. This capability is currently in Public Preview, in a form we
+call &ldquo;early-access&rdquo; (no signup required). You can try it out today.</i>
+</p>
+
+<p>
+Databases continue to get better over time. More features, better performance,
+security improvements. Some of these improvements are &ldquo;minor&rdquo;, while others are
+&ldquo;major&rdquo;. Minor versions are easier to adopt by design, as maintainers
+intentionally limit the kinds of changes they will make between minor versions.
+</p>
+
+<p>
+New major versions often come with significant changes to the internals, or may
+add complex new features. Upgrading to a new major version is generally
+considered riskier. For teams running mission critical workloads, it is not
+unusual to spend many months qualifying a new major version. This effort eats
+into engineering resources that could otherwise go towards new feature
+development.
+</p>
+
+<p>
+Major version upgrades can also have more downtime than minor version upgrades,
+as the data on disk needs to be modified. Sometimes, rolling back to the
+previous version is difficult. Even if the upgrade process itself works,
+sometimes issues like wrong results, planner regressions, or stability problems
+are discovered days or weeks later.
+</p>
+
+<p>
+The combination of cost and complexity has resulted in many of the top teams
+struggling to stay current. This is a problem. Older versions stop getting
+critical security patches. Meanwhile, newer versions may perform better, or have
+features that speed up development. Without these improvements, teams may spend
+time in workarounds to deliver features or keep up with growth.
+</p>
+</div>
+<div id="outline-container-orgfe42bc5" class="outline-3">
+<h3 id="orgfe42bc5">Continuous deployment</h3>
+<div class="outline-text-3" id="text-orgfe42bc5">
+<p>
+This year, Aurora DSQL launched support for JSONB, foreign key constraints,
+identity columns and sequences, expression and partial indexes, PL/pgSQL
+(functions and procedures), new kinds of data types (such as <code>NUMERIC</code>),
+additional DDL coverage (such as adding constraints on the fly), and many more.
+We&rsquo;ve also made significant query planning performance improvements, to enable
+PostgreSQL to make better use of our distributed architecture. Some of these
+improvements have cut customer query times down from minutes to sub-second.
+We&rsquo;ve lowered commit latency, optimized memory allocations and network
+protocols, and improved how quickly DSQL automatically scales.
+</p>
+
+<p>
+Many of these improvements aren&rsquo;t just performance improvements; they also lower
+cost. DSQL meters Compute (time), Reads (bytes), and Writes (bytes) as
+Distributed Processing Units, so faster queries literally mean fewer Compute
+DPUs.
+</p>
+
+<p>
+DSQL is a fully managed, PostgreSQL-compatible database. We have never taken a
+single cluster down for maintenance since our Public Preview in December 2024.
+Every single one of these new capabilities, performance improvements, or cost
+reductions was automatically made available to all of our customers, with no
+disruption to service, and without them needing to take any action.
+</p>
+</div>
+</div>
+<div id="outline-container-orgac929e3" class="outline-3">
+<h3 id="orgac929e3">Major Versions</h3>
+<div class="outline-text-3" id="text-orgac929e3">
+<p>
+This week, we announced the Preview of our second Major Version of DSQL: Major
+Version Release 2026.1, or MVR.2026.1 for short. This version is based on
+PostgreSQL 18. Our first, MVR.2025.1, is generally available and based on
+PostgreSQL 16.
+</p>
+
+<p>
+As a new major version, MVR.2026.1 brings new capabilities, not all of which
+apply to DSQL. For example, <code>uuidv7()</code> does apply, while the new asynchronous
+I/O system does not, since DSQL has its own storage implementation. PG 18
+improves <code>VACUUM</code>, which is not something you need to worry about on DSQL at
+all.
+</p>
+
+<p>
+One thing that is different about DSQL major versions is that older versions
+will continue to receive major new capabilities. The DSQL team will be releasing
+new PostgreSQL features in the coming days and weeks, and those features will be
+available on <i>both</i> versions.
+</p>
+
+<p>
+While there are differences in what exactly a DSQL version <i>is</i> relative to the
+PostgreSQL version it is based on, many of the usual major version upgrade
+considerations still apply. Maybe you want new features, maybe you&rsquo;re worried
+about regressions. Over time, you&rsquo;re going to want to be on newer versions to
+take advantage of newer features and performance improvements.
+</p>
+
+<p>
+So, how do you upgrade?
+</p>
+</div>
+</div>
+<div id="outline-container-orga4bfa44" class="outline-3">
+<h3 id="orga4bfa44">Multiple versions</h3>
+<div class="outline-text-3" id="text-orga4bfa44">
+<p>
+The DSQL Major Version Upgrades (MVU) process leans heavily on DSQL&rsquo;s ability to
+run &ldquo;active-active&rdquo;. Usually, there is an elected leader that is &ldquo;active&rdquo;, and
+any writes or consistent reads must be sent to the active leader. In DSQL,
+there&rsquo;s no leader: every node is active. If your application is connecting from
+two different Availability Zones in the same Region, DSQL will route those
+connections to <i>query processors</i> in the same AZ as your application, minimizing
+latency. Active-active works across Regions too. This lets you commit changes
+from any peered Region, or read any data with low latency and strong
+consistency.
+</p>
+
+<p>
+So, if each connection is to a dedicated query processor, and all query
+processors are peers (equal, can do anything)&hellip; you see where this is going,
+right?
+</p>
+
+<p>
+The first step in doing an MVU is to simply <i>allow</i> the new version (in the
+console, choose <i>Upgrade version</i>). This lets you start connecting with the new
+version. This is an opt-in process, using PostgreSQL connection options:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sh"><code><span class="org-builtin">export</span> <span class="org-variable-name">PGOPTIONS</span>=<span class="org-string">"-c amzn-cluster-version=MVR.2026.1"</span>
+psql
+</code></pre>
+</div>
+
+<p>
+This new connection can read or write any data in your cluster, limited only by
+whatever the <i>role</i> can do.
+</p>
+
+<div class="diagram" id="dg-two-versions">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 156" width="600" height="156" role="img" aria-label="Two versions at once: each connection picks a query processor version, over the same data">
+<title>Two versions at once: each connection picks a query processor version, over the same data</title>
+<rect x="16" y="20" width="176" height="36" rx="3" class="box"/>
+<text x="104" y="38" text-anchor="middle" class="" font-size="11.5">default connection</text>
+<rect x="16" y="84" width="176" height="46" rx="3" class="box"/>
+<text x="104" y="99" text-anchor="middle" class="soft" font-size="11">PGOPTIONS=</text>
+<text x="104" y="115" text-anchor="middle" class="" font-size="10.5">amzn-cluster-version=…</text>
+<rect x="246" y="20" width="130" height="36" rx="3" class="f read"/>
+<text x="311" y="32" text-anchor="middle" class="b" font-size="11.5">QP</text>
+<text x="311" y="45" text-anchor="middle" class="soft" font-size="10.5">MVR.2025.1</text>
+<rect x="246" y="89" width="130" height="36" rx="3" class="f full"/>
+<text x="311" y="101" text-anchor="middle" class="b" font-size="11.5">QP</text>
+<text x="311" y="114" text-anchor="middle" class="soft" font-size="10.5">MVR.2026.1</text>
+<polyline points="192,38 236.4,38" class="s read"/>
+<polygon points="242,38 235,34.15 235,41.85" class="h read"/>
+<polyline points="192,107 236.4,107" class="s full"/>
+<polygon points="242,107 235,103.15 235,110.85" class="h full"/>
+<text x="311" y="72" text-anchor="middle" class="note" font-size="11.5">the default for new connections</text>
+<text x="311" y="140" text-anchor="middle" class="note" font-size="11.5">opt in, per connection</text>
+<rect x="434" y="20" width="150" height="105" rx="3" class="box"/>
+<text x="509" y="62" text-anchor="middle" class="" font-size="12">journal +</text>
+<text x="509" y="80" text-anchor="middle" class="" font-size="12">storage</text>
+<polyline points="381.47,39.21 424.53,48.79" class="s read"/>
+<polygon points="430,50 424,44.72 422.33,52.24" class="h read"/>
+<polygon points="376,38 382,43.28 383.67,35.76" class="h read"/>
+<polyline points="381.47,105.79 424.53,96.21" class="s full"/>
+<polygon points="430,95 422.33,92.76 424,100.28" class="h full"/>
+<polygon points="376,107 383.67,109.24 382,101.72" class="h full"/>
+<text x="509" y="140" text-anchor="middle" class="note tc ok" font-size="11.5">one copy: no data copied</text>
+</svg>
+</div>
+
+<p>
+Once a version is allowed, it&rsquo;s really up to you how you want to model the
+release. For example, you might have a CI/CD pipeline where you gradually adopt
+the new version. Maybe you run canary traffic for a bit, or maybe 1% of traffic
+targets the new version for a week.
+</p>
+
+<div class="diagram" id="dg-rollout">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 168" width="600" height="168" role="img" aria-label="Once allowed, you choose how traffic moves: for example canary, then 1%, then the default">
+<title>Once allowed, you choose how traffic moves: for example canary, then 1%, then the default</title>
+<rect x="16" y="22" width="176" height="96" rx="3" class="plain"/>
+<text x="104" y="38" text-anchor="middle" class="b" font-size="12">canary</text>
+<rect x="30" y="60" width="148" height="18" rx="2" class="f read"/>
+<rect x="30" y="60" width="5.92" height="18" rx="2" class="f solid full"/>
+<text x="104" y="96" text-anchor="middle" class="note" font-size="11.5">a few on MVR.2026.1</text>
+<polyline points="194,70 205.2,70" class="s ink"/>
+<polygon points="210,70 204,66.7 204,73.3" class="h ink"/>
+<rect x="212" y="22" width="176" height="96" rx="3" class="plain"/>
+<text x="300" y="38" text-anchor="middle" class="b" font-size="12">1% for a week</text>
+<rect x="226" y="60" width="148" height="18" rx="2" class="f read"/>
+<rect x="226" y="60" width="3" height="18" rx="2" class="f solid full"/>
+<text x="300" y="96" text-anchor="middle" class="note" font-size="11.5">1% on MVR.2026.1</text>
+<polyline points="390,70 401.2,70" class="s ink"/>
+<polygon points="406,70 400,66.7 400,73.3" class="h ink"/>
+<rect x="408" y="22" width="176" height="96" rx="3" class="plain"/>
+<text x="496" y="38" text-anchor="middle" class="b" font-size="12">switch default</text>
+<rect x="422" y="60" width="148" height="18" rx="2" class="f read"/>
+<rect x="422" y="60" width="148" height="18" rx="2" class="f solid full"/>
+<text x="496" y="96" text-anchor="middle" class="note" font-size="11.5">all new connections</text>
+<text x="300" y="146" text-anchor="middle" class="note" font-size="12">an example; the pace and the steps are up to you</text>
+</svg>
+</div>
+
+<p>
+The <i>default</i> version is the one that DSQL will select for you if you do not
+specify a version override. You can update the default version with an API call,
+which only affects the selected version for <i>new</i> connections. Then, you can
+either do a rolling restart of your application or simply wait an hour (the
+maximum connection lifetime) for connections to be re-established on the new
+version. Connections that ask for a specific version keep getting it, so remove
+any <code>amzn-cluster-version</code> override that pins the old one.
+</p>
+
+<div class="diagram" id="dg-default-switch">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 232" width="600" height="232" role="img" aria-label="After switching the default, older connections age out within an hour">
+<title>After switching the default, older connections age out within an hour</title>
+<rect x="40" y="40" width="180" height="8" rx="2" class="f read"/>
+<rect x="70" y="53" width="200" height="8" rx="2" class="f read"/>
+<rect x="110" y="66" width="150" height="8" rx="2" class="f read"/>
+<rect x="150" y="79" width="216" height="8" rx="2" class="f read"/>
+<rect x="190" y="92" width="205" height="8" rx="2" class="f read"/>
+<rect x="232" y="105" width="218" height="8" rx="2" class="f read"/>
+<rect x="262" y="118" width="200" height="8" rx="2" class="f full"/>
+<rect x="300" y="131" width="180" height="8" rx="2" class="f full"/>
+<rect x="346" y="144" width="210" height="8" rx="2" class="f full"/>
+<rect x="398" y="157" width="170" height="8" rx="2" class="f full"/>
+<rect x="440" y="170" width="144" height="8" rx="2" class="f full"/>
+<line x1="250" y1="22" x2="250" y2="190" class="s hot thick"/>
+<text x="250" y="12" text-anchor="middle" class="tc hot b" font-size="12">switch default</text>
+<polyline points="250,190 250,196 470,196 470,190" class="s thin ink"/>
+<text x="360" y="210" text-anchor="middle" class="note" font-size="12">≤ 1 hour: old connections hit max lifetime</text>
+<rect x="40" y="200" width="10" height="10" rx="2" class="f read"/>
+<text x="56" y="205" text-anchor="start" class="soft" font-size="10.5">MVR.2025.1</text>
+<rect x="40" y="216" width="10" height="10" rx="2" class="f full"/>
+<text x="56" y="221" text-anchor="start" class="soft" font-size="10.5">MVR.2026.1</text>
+</svg>
+</div>
+
+<p>
+Allowing a version doesn&rsquo;t give you <i>full</i> access to the new version. You&rsquo;re
+getting a query processor on the new MVR, but it won&rsquo;t let you do things that
+will break the <i>older</i> versions. For example, imagine creating a table whose id
+defaults to <code>uuidv7()</code>. DSQL will reject that<sup><a id="fnr.1" class="footref" href="#fn.1" role="doc-backlink">1</a></sup>. Meanwhile, you could run
+the <code>uuidv7()</code> function on an MVR.2026.1 connection, but not on any MVR.2025.1
+connections.
+</p>
+
+<div class="diagram" id="dg-compat-guard">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 158" width="600" height="158" role="img" aria-label="While both versions are active, only what both can handle is allowed">
+<title>While both versions are active, only what both can handle is allowed</title>
+<text x="360" y="18" text-anchor="middle" class="b" font-size="11.5">on MVR.2026.1</text>
+<text x="490" y="18" text-anchor="middle" class="b" font-size="11.5">on MVR.2025.1</text>
+<rect x="16" y="34" width="280" height="34" rx="3" class="box"/>
+<text x="26" y="51" text-anchor="start" class="" font-size="11.5">SELECT uuidv7();</text>
+<rect x="304" y="34" width="112" height="34" rx="3" class="plain"/>
+<polyline points="354,51 358.2,55.2 366,46.2" class="s thick ok"/>
+<rect x="434" y="34" width="112" height="34" rx="3" class="plain"/>
+<line x1="484" y1="45" x2="496" y2="57" class="s thick bad"/>
+<line x1="484" y1="57" x2="496" y2="45" class="s thick bad"/>
+<rect x="16" y="80" width="280" height="34" rx="3" class="box"/>
+<text x="26" y="97" text-anchor="start" class="" font-size="11.5">CREATE TABLE … DEFAULT uuidv7()</text>
+<rect x="304" y="80" width="112" height="34" rx="3" class="plain"/>
+<line x1="354" y1="91" x2="366" y2="103" class="s thick bad"/>
+<line x1="354" y1="103" x2="366" y2="91" class="s thick bad"/>
+<rect x="434" y="80" width="112" height="34" rx="3" class="plain"/>
+<line x1="484" y1="91" x2="496" y2="103" class="s thick bad"/>
+<line x1="484" y1="103" x2="496" y2="91" class="s thick bad"/>
+<text x="300" y="142" text-anchor="middle" class="note" font-size="12">an MVR.2025.1 query processor couldn&#x27;t fill in that default</text>
+</svg>
+</div>
+
+<p>
+Once you&rsquo;re ready to go all in on the new version, you need to <i>decommission</i>
+the old version. This is the point of no return, because it&rsquo;s where you&rsquo;ve opted
+into being allowed to make changes that aren&rsquo;t limited to being backward
+compatible.
+</p>
+
+<p>
+I&rsquo;ve skipped some details here, such as <i>draining</i> connections on older versions
+before you can decommission, because I wanted to focus on the core idea of &ldquo;DSQL
+supports more than one version at the same time&rdquo;. If you&rsquo;re familiar with
+rolling out schema changes, or making API changes, I think you&rsquo;ll find this
+process to be quite intuitive. You can read more about the full MVU process at
+<a href="https://docs.aws.amazon.com/aurora-dsql/latest/userguide/version-upgrade.html">Upgrading cluster versions in Aurora DSQL</a>.
+</p>
+
+<div class="diagram" id="dg-lifecycle">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160" width="600" height="160" role="img" aria-label="The upgrade: allow, switch the default, drain, then decommission the old version">
+<title>The upgrade: allow, switch the default, drain, then decommission the old version</title>
+<rect x="16" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="68" y="62" text-anchor="middle" class="b" font-size="11.5">today</text>
+<rect x="24" y="78" width="88" height="24" rx="3" class="f solid read"/>
+<text x="68" y="90" text-anchor="middle" class="onfill b" font-size="11">MVR.2025.1</text>
+<polyline points="121,94 127,94" class="s ink"/>
+<polygon points="131,94 126,91.25 126,96.75" class="h ink"/>
+<rect x="132" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="184" y="62" text-anchor="middle" class="b" font-size="11.5">allow</text>
+<rect x="140" y="78" width="88" height="24" rx="3" class="f solid read"/>
+<text x="184" y="90" text-anchor="middle" class="onfill b" font-size="11">MVR.2025.1</text>
+<rect x="140" y="108" width="88" height="24" rx="3" class="f full"/>
+<text x="184" y="120" text-anchor="middle" class="" font-size="11">MVR.2026.1</text>
+<polyline points="237,94 243,94" class="s ink"/>
+<polygon points="247,94 242,91.25 242,96.75" class="h ink"/>
+<rect x="248" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="300" y="62" text-anchor="middle" class="b" font-size="11.5">switch default</text>
+<rect x="256" y="78" width="88" height="24" rx="3" class="f read"/>
+<text x="300" y="90" text-anchor="middle" class="" font-size="11">MVR.2025.1</text>
+<rect x="256" y="108" width="88" height="24" rx="3" class="f solid full"/>
+<text x="300" y="120" text-anchor="middle" class="onfill b" font-size="11">MVR.2026.1</text>
+<polyline points="353,94 359,94" class="s ink"/>
+<polygon points="363,94 358,91.25 358,96.75" class="h ink"/>
+<rect x="364" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="416" y="62" text-anchor="middle" class="b" font-size="11.5">drain</text>
+<rect x="372" y="78" width="88" height="24" rx="3" class="f read dim"/>
+<text x="416" y="90" text-anchor="middle" class="dim" font-size="11">MVR.2025.1</text>
+<rect x="372" y="108" width="88" height="24" rx="3" class="f solid full"/>
+<text x="416" y="120" text-anchor="middle" class="onfill b" font-size="11">MVR.2026.1</text>
+<polyline points="469,94 475,94" class="s ink"/>
+<polygon points="479,94 474,91.25 474,96.75" class="h ink"/>
+<rect x="480" y="48" width="104" height="92" rx="3" class="plain"/>
+<text x="532" y="62" text-anchor="middle" class="b" font-size="11.5">decommission</text>
+<rect x="488" y="78" width="88" height="24" rx="3" class="ghost"/>
+<text x="532" y="90" text-anchor="middle" class="soft" font-size="11">MVR.2025.1</text>
+<rect x="488" y="108" width="88" height="24" rx="3" class="f solid full"/>
+<text x="532" y="120" text-anchor="middle" class="onfill b" font-size="11">MVR.2026.1</text>
+<polyline points="132,44 132,38 468,38 468,44" class="s thin ok"/>
+<text x="300" y="26" text-anchor="middle" class="note tc ok" font-size="12">reversible: switch back, or cancel</text>
+<text x="532" y="26" text-anchor="middle" class="note tc bad" font-size="12">point of no return</text>
+<line x1="474" y1="34" x2="474" y2="148" class="s bad thick"/>
+<rect x="16" y="146" width="10" height="10" rx="2" class="f solid read"/>
+<text x="32" y="151" text-anchor="start" class="soft" font-size="10.5">solid = the default</text>
+</svg>
+</div>
+</div>
+</div>
+<div id="outline-container-org515c132" class="outline-3">
+<h3 id="org515c132">Qualification patterns</h3>
+<div class="outline-text-3" id="text-org515c132">
+<p>
+Testing a new MVR, or the MVU process, doesn&rsquo;t have to happen directly against
+your production cluster. (During this Preview, it can&rsquo;t: only single-Region
+ephemeral clusters can be upgraded.) For example, many teams already have a way
+to test changes before production. This might look like creating a sample
+cluster and running integration tests against it.
+</p>
+
+<p>
+You could run the tests against the current and proposed version, and validate
+they all pass. Include any tools or libraries that read the PostgreSQL system
+catalogs, because the catalogs differ between major versions. You could run
+performance tests against both versions, and validate the new version doesn&rsquo;t
+regress.
+</p>
+
+<div class="diagram" id="dg-qualify">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 186" width="600" height="186" role="img" aria-label="Qualify on a test cluster: run the same tests against both versions and compare">
+<title>Qualify on a test cluster: run the same tests against both versions and compare</title>
+<rect x="16" y="30" width="150" height="112" rx="3" class="box"/>
+<text x="91" y="56" text-anchor="middle" class="b" font-size="12">your tests</text>
+<text x="91" y="84" text-anchor="middle" class="" font-size="11.5">integration</text>
+<text x="91" y="104" text-anchor="middle" class="" font-size="11.5">performance</text>
+<rect x="214" y="14" width="196" height="146" rx="3" class="plain"/>
+<text x="222" y="25" text-anchor="start" class="soft" font-size="11.5">test cluster</text>
+<rect x="242" y="38" width="140" height="36" rx="3" class="f read"/>
+<text x="312" y="50" text-anchor="middle" class="b" font-size="11.5">QP</text>
+<text x="312" y="63" text-anchor="middle" class="soft" font-size="10.5">MVR.2025.1</text>
+<polyline points="166,56 232.4,56" class="s read"/>
+<polygon points="238,56 231,52.15 231,59.85" class="h read"/>
+<rect x="242" y="98" width="140" height="36" rx="3" class="f full"/>
+<text x="312" y="110" text-anchor="middle" class="b" font-size="11.5">QP</text>
+<text x="312" y="123" text-anchor="middle" class="soft" font-size="10.5">MVR.2026.1</text>
+<polyline points="166,116 232.4,116" class="s full"/>
+<polygon points="238,116 231,112.15 231,119.85" class="h full"/>
+<polyline points="418,56 424,56 424,116 418,116" class="s thin ink"/>
+<text x="440" y="74" text-anchor="start" class="b" font-size="12">compare:</text>
+<text x="440" y="92" text-anchor="start" class="note" font-size="12">all pass?</text>
+<text x="440" y="108" text-anchor="start" class="note" font-size="12">no regressions?</text>
+<text x="312" y="174" text-anchor="middle" class="note tc ok" font-size="12">production isn&#x27;t involved</text>
+</svg>
+</div>
+
+<p>
+You could run the upgrade process <i>while running tests</i>, and build confidence in
+the process. You could practice changing the <i>default</i> version back and forth
+while running a long haul test, and thus know your rollback plan works.
+</p>
+
+<p>
+You can also use point-in-time recovery to very quickly create a full, current
+copy of your cluster, run the upgrade, and then poke around. Do I get the same
+query plans for these mission critical queries?
+</p>
+
+<p>
+Different clusters will warrant different levels of validation. For my vibe
+coded side projects, I&rsquo;ll probably just change the default version and move on.
+No downtime. With MVU, we&rsquo;ve given you the tools for breaking the upgrade
+process down into small, reversible steps you can validate.
+</p>
+</div>
+</div>
+<div id="outline-container-org47ec9e3" class="outline-3">
+<h3 id="org47ec9e3">Automatic upgrades (not yet supported)</h3>
+<div class="outline-text-3" id="text-org47ec9e3">
+<p>
+We expect that many clusters will simply want to pick up new versions and do
+very little validation, especially if the upgrade process doesn&rsquo;t require
+downtime and can be rolled back.
+</p>
+
+<p>
+Our longer term vision is to offer customers a managed upgrades experience. This
+might look like opting into a policy. I&rsquo;d imagine many customers would pick
+something like &ldquo;give me the latest, but delay adoption by 6 months&rdquo;. The
+thinking there is that the bravehearts will update early, and find and report
+issues. Those issues will be fixed, so after a few months have passed, it should
+be low risk to update.
+</p>
+
+<p>
+Eventually, older versions need to be retired, as they become a liability for
+everybody. We aren&rsquo;t yet ready to share exactly how long a version will be
+supported for, but just be aware that versions will have an expiry date.
+</p>
+
+<p>
+Our intention is to automatically upgrade old versions, so that we do not need
+to run campaigns with customers. Thus, the most conservative policy would be to
+run the oldest supported version.
+</p>
+</div>
+</div>
+<div id="outline-container-org34ae803" class="outline-3">
+<h3 id="org34ae803">Early-access to MVU and MVR.2026.1</h3>
+<div class="outline-text-3" id="text-org34ae803">
+<p>
+Both MVU and MVR.2026.1 are currently released as early-access features that
+require ephemeral clusters. <a href="https://docs.aws.amazon.com/aurora-dsql/latest/userguide/ephemeral-clusters.html">Early-access features and ephemeral clusters in
+Aurora DSQL</a> is the official documentation.
+</p>
+
+<p>
+The DSQL team is moving fast, and we often have customers ask for access to
+capabilities that are still under active development. This process involves
+allowlisting AWS account IDs, or DSQL cluster IDs, which is hilariously annoying
+for everyone involved. It feels like there&rsquo;s a 99% chance <i>somebody</i> will get
+something wrong. The right account, wrong Region. Murphy&rsquo;s Law.
+</p>
+
+<p>
+Another problem is that some features are &ldquo;risky&rdquo;, and must not be used for
+production purposes. While we share the rule, nothing enforces it. We work with
+customers who have large development teams, so sharing &ldquo;not for production&rdquo; on a
+Zoom call is unlikely to reach the ears of everybody who will now have access.
+</p>
+
+<p>
+This led us to develop two new mechanisms. First, early-access. This allows
+customers to directly opt into new capabilities without any allowlisting.
+</p>
+
+<p>
+The second mechanism is ephemeral clusters, which are clusters that are
+automatically deleted at the end of a lifetime you pick when you create them (up
+to 7 days). You can also delete one yourself sooner. There is no way to retain
+data in an ephemeral cluster; for example, you can&rsquo;t back it up. From the CLI,
+creating one will look like this<sup><a id="fnr.2" class="footref" href="#fn.2" role="doc-backlink">2</a></sup>:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sh"><code>aws dsql create-cluster <span class="org-sh-escaped-newline">\</span>
+    --ephemeral P1D --early-access $<span class="org-variable-name">FEATURE_NAME</span> <span class="org-comment-delimiter"># </span><span class="org-comment">one day</span>
+</code></pre>
+</div>
+
+<p>
+Some, but not all, early-access features <i>require</i> ephemeral clusters. This is
+at the discretion of our team. Effectively, it&rsquo;s a risk call. Are we 100% sure
+you cannot damage your cluster with this feature? If not, we might want to limit
+usage to enforce safety while the feature is still in early-access.
+</p>
+
+<p>
+MVU and MVR.2026.1 are the first early-access features, and both require
+ephemeral clusters. This means you can test MVR.2026.1 today. You can create a
+cluster, load sample data, run performance tests, and let us know if you find
+anything strange. You can also start to test the MVU process, and build
+confidence in the upgrade process.
+</p>
+
+<p>
+Another benefit of early-access is that it gives our team opportunities to
+adjust the experience before locking the APIs and semantics down. So, we hope
+that you try it out and let us know what you think.
+<a href="https://docs.aws.amazon.com/aurora-dsql/latest/userguide/providing-feedback.html">Providing
+feedback on Amazon Aurora DSQL</a> has options for how to contact us (we prefer
+Discord) if you have any questions.
+</p>
+</div>
+</div>
+<div id="outline-container-orge972489" class="outline-3">
+<h3 id="orge972489">Caveats and limitations</h3>
+<div class="outline-text-3" id="text-orge972489">
+<p>
+The biggest limitation with MVU is that <b>all schema changes are blocked</b> while
+there are multiple versions active, including an <code>ANALYZE</code> you run yourself
+(automatic statistics keep updating). If you cancel an upgrade, the block lasts
+about 75 minutes longer while DSQL drains the new version. I&rsquo;m not sure how wise
+it is to roll out schema changes during an MVU, as it can make the science of
+the upgrade harder to reason about. If there&rsquo;s a performance spike, is that
+because you just changed the query plan? Regardless, this is not a fundamental
+limitation of our approach, so expect it to go away over time. In fact, we need
+to make it go away, so that we can deliver managed upgrades.
+</p>
+
+<p>
+Starting or canceling an upgrade, and decommissioning the old version, change
+the set of versions your cluster runs. A transaction that&rsquo;s open at that moment
+can fail with an OCC error (<code>40001 OC001</code>), which you should retry. We already
+recommend having the correct retry handlers in place to fully take advantage of
+DSQL&rsquo;s high availability. Retrying is just a few lines of code, and
+<a href="https://github.com/aws-samples/aurora-dsql-samples/">aws-samples/aurora-dsql-samples</a> has many examples or libraries you can use. In
+some cases, you can do this globally (if you have a nicely organized code base,
+or are using a framework). If you have a mess on your hands, consider asking
+your friendly AI to DRY it up, or just smear retries everywhere. No judgment.
+</p>
+</div>
+</div>
+<div id="outline-container-orgb9faad6" class="outline-3">
+<h3 id="orgb9faad6">Summary</h3>
+<div class="outline-text-3" id="text-orgb9faad6">
+<p>
+Major Version Upgrades have long been one of the most annoying parts of using a
+relational database. They take a lot of time, can put your business at risk, and
+if you put them off too long you&rsquo;ll be sad.
+</p>
+
+<p>
+Aurora DSQL has been continuously deploying the latest capabilities and
+improvements without requiring maintenance windows, without causing performance
+or availability impact, and without customers needing to take any action. We&rsquo;ll
+continue to do that.
+</p>
+
+<p>
+MVU allows you to adopt new Major Version Releases with zero downtime, and we&rsquo;ve
+given you the tools to craft your own qualification and deployment process. As
+MVU gets better over time, we expect to be able to offer a managed upgrade
+experience that makes version upgrades completely hassle-free for the majority
+of customers.
+</p>
+</div>
+</div>
+</div>
+<div id="footnotes">
+<h2 class="footnotes">Footnotes: </h2>
+<div id="text-footnotes">
+
+<div class="footdef"><sup><a id="fn.1" class="footnum" href="#fnr.1" role="doc-backlink">1</a></sup> <div class="footpara" role="doc-footnote"><p class="footpara">
+In this Preview, DSQL goes further: <i>all</i> schema changes are blocked
+while more than one version is active, so any <code>CREATE TABLE</code> is rejected,
+<code>uuidv7()</code> or not. See <i>Caveats and limitations</i> below.
+</p></div></div>
+
+<div class="footdef"><sup><a id="fn.2" class="footnum" href="#fnr.2" role="doc-backlink">2</a></sup> <div class="footpara" role="doc-footnote"><p class="footpara">
+This is console only until the AWS SDKs and CLI have been updated with
+these options. In the console, choose <i>Create cluster</i>, then <i>Advanced
+configuration</i>, and expand <i>Ephemeral clusters and early-access Previews</i>. I&rsquo;ll
+update this post once the SDKs are out.
+</p></div></div>
+
+
+</div>
+</div></div>
+</body>
+</html>

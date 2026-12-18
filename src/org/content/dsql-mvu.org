@@ -1,0 +1,305 @@
+#+title: Aurora DSQL: Major Version Upgrades
+#+setupfile: ../templates/level0.org
+#+date: <2026-12-11 Fri>
+#+options: ^:{}
+
+* Aurora DSQL: Major Version Upgrades
+
+/This is an article about how Aurora DSQL will support zero downtime Major
+Version Upgrades. This capability is currently in Public Preview, in a form we
+call "early-access" (no signup required). You can try it out today./
+
+Databases continue to get better over time. More features, better performance,
+security improvements. Some of these improvements are "minor", while others are
+"major". Minor versions are easier to adopt by design, as maintainers
+intentionally limit the kinds of changes they will make between minor versions.
+
+New major versions often come with significant changes to the internals, or may
+add complex new features. Upgrading to a new major version is generally
+considered riskier. For teams running mission critical workloads, it is not
+unusual to spend many months qualifying a new major version. This effort eats
+into engineering resources that could otherwise go towards new feature
+development.
+
+Major version upgrades can also have more downtime than minor version upgrades,
+as the data on disk needs to be modified. Sometimes, rolling back to the
+previous version is difficult. Even if the upgrade process itself works,
+sometimes issues like wrong results, planner regressions, or stability problems
+are discovered days or weeks later.
+
+The combination of cost and complexity has resulted in many of the top teams
+struggling to stay current. This is a problem. Older versions stop getting
+critical security patches. Meanwhile, newer versions may perform better, or have
+features that speed up development. Without these improvements, teams may spend
+time in workarounds to deliver features or keep up with growth.
+
+** Continuous deployment
+
+This year, Aurora DSQL launched support for JSONB, foreign key constraints,
+identity columns and sequences, expression and partial indexes, PL/pgSQL
+(functions and procedures), new kinds of data types (such as =NUMERIC=),
+additional DDL coverage (such as adding constraints on the fly), and many more.
+We've also made significant query planning performance improvements, to enable
+PostgreSQL to make better use of our distributed architecture. Some of these
+improvements have cut customer query times down from minutes to sub-second.
+We've lowered commit latency, optimized memory allocations and network
+protocols, and improved how quickly DSQL automatically scales.
+
+Many of these improvements aren't just performance improvements; they also lower
+cost. DSQL meters Compute (time), Reads (bytes), and Writes (bytes) as
+Distributed Processing Units, so faster queries literally mean fewer Compute
+DPUs.
+
+DSQL is a fully managed, PostgreSQL-compatible database. We have never taken a
+single cluster down for maintenance since our Public Preview in December 2024.
+Every single one of these new capabilities, performance improvements, or cost
+reductions was automatically made available to all of our customers, with no
+disruption to service, and without them needing to take any action.
+
+** Major Versions
+
+This week, we announced the Preview of our second Major Version of DSQL: Major
+Version Release 2026.1, or MVR.2026.1 for short. This version is based on
+PostgreSQL 18. Our first, MVR.2025.1, is generally available and based on
+PostgreSQL 16.
+
+As a new major version, MVR.2026.1 brings new capabilities, not all of which
+apply to DSQL. For example, =uuidv7()= does apply, while the new asynchronous
+I/O system does not, since DSQL has its own storage implementation. PG 18
+improves =VACUUM=, which is not something you need to worry about on DSQL at
+all.
+
+One thing that is different about DSQL major versions is that older versions
+will continue to receive major new capabilities. The DSQL team will be releasing
+new PostgreSQL features in the coming days and weeks, and those features will be
+available on /both/ versions.
+
+While there are differences in what exactly a DSQL version /is/ relative to the
+PostgreSQL version it is based on, many of the usual major version upgrade
+considerations still apply. Maybe you want new features, maybe you're worried
+about regressions. Over time, you're going to want to be on newer versions to
+take advantage of newer features and performance improvements.
+
+So, how do you upgrade?
+
+** Multiple versions
+
+The DSQL Major Version Upgrades (MVU) process leans heavily on DSQL's ability to
+run "active-active". Usually, there is an elected leader that is "active", and
+any writes or consistent reads must be sent to the active leader. In DSQL,
+there's no leader: every node is active. If your application is connecting from
+two different Availability Zones in the same Region, DSQL will route those
+connections to /query processors/ in the same AZ as your application, minimizing
+latency. Active-active works across Regions too. This lets you commit changes
+from any peered Region, or read any data with low latency and strong
+consistency.
+
+So, if each connection is to a dedicated query processor, and all query
+processors are peers (equal, can do anything)... you see where this is going,
+right?
+
+The first step in doing an MVU is to simply /allow/ the new version (in the
+console, choose /Upgrade version/). This lets you start connecting with the new
+version. This is an opt-in process, using PostgreSQL connection options:
+
+#+begin_src sh
+export PGOPTIONS="-c amzn-cluster-version=MVR.2026.1"
+psql
+#+end_src
+
+This new connection can read or write any data in your cluster, limited only by
+whatever the /role/ can do.
+
+#+INCLUDE: "diagrams/dsql-mvu/two-versions.html" export html
+
+Once a version is allowed, it's really up to you how you want to model the
+release. For example, you might have a CI/CD pipeline where you gradually adopt
+the new version. Maybe you run canary traffic for a bit, or maybe 1% of traffic
+targets the new version for a week.
+
+#+INCLUDE: "diagrams/dsql-mvu/rollout.html" export html
+
+The /default/ version is the one that DSQL will select for you if you do not
+specify a version override. You can update the default version with an API call,
+which only affects the selected version for /new/ connections. Then, you can
+either do a rolling restart of your application or simply wait an hour (the
+maximum connection lifetime) for connections to be re-established on the new
+version. Connections that ask for a specific version keep getting it, so remove
+any =amzn-cluster-version= override that pins the old one.
+
+#+INCLUDE: "diagrams/dsql-mvu/default-switch.html" export html
+
+Allowing a version doesn't give you /full/ access to the new version. You're
+getting a query processor on the new MVR, but it won't let you do things that
+will break the /older/ versions. For example, imagine creating a table whose id
+defaults to =uuidv7()=. DSQL will reject that[fn:1]. Meanwhile, you could run
+the =uuidv7()= function on an MVR.2026.1 connection, but not on any MVR.2025.1
+connections.
+
+#+INCLUDE: "diagrams/dsql-mvu/compat-guard.html" export html
+
+Once you're ready to go all in on the new version, you need to /decommission/
+the old version. This is the point of no return, because it's where you've opted
+into being allowed to make changes that aren't limited to being backward
+compatible.
+
+I've skipped some details here, such as /draining/ connections on older versions
+before you can decommission, because I wanted to focus on the core idea of "DSQL
+supports more than one version at the same time". If you're familiar with
+rolling out schema changes, or making API changes, I think you'll find this
+process to be quite intuitive. You can read more about the full MVU process at
+[[https://docs.aws.amazon.com/aurora-dsql/latest/userguide/version-upgrade.html][Upgrading cluster versions in Aurora DSQL]].
+
+#+INCLUDE: "diagrams/dsql-mvu/lifecycle.html" export html
+
+** Qualification patterns
+
+Testing a new MVR, or the MVU process, doesn't have to happen directly against
+your production cluster. (During this Preview, it can't: only single-Region
+ephemeral clusters can be upgraded.) For example, many teams already have a way
+to test changes before production. This might look like creating a sample
+cluster and running integration tests against it.
+
+You could run the tests against the current and proposed version, and validate
+they all pass. Include any tools or libraries that read the PostgreSQL system
+catalogs, because the catalogs differ between major versions. You could run
+performance tests against both versions, and validate the new version doesn't
+regress.
+
+#+INCLUDE: "diagrams/dsql-mvu/qualify.html" export html
+
+You could run the upgrade process /while running tests/, and build confidence in
+the process. You could practice changing the /default/ version back and forth
+while running a long haul test, and thus know your rollback plan works.
+
+You can also use point-in-time recovery to very quickly create a full, current
+copy of your cluster, run the upgrade, and then poke around. Do I get the same
+query plans for these mission critical queries?
+
+Different clusters will warrant different levels of validation. For my vibe
+coded side projects, I'll probably just change the default version and move on.
+No downtime. With MVU, we've given you the tools for breaking the upgrade
+process down into small, reversible steps you can validate.
+
+** Automatic upgrades (not yet supported)
+
+We expect that many clusters will simply want to pick up new versions and do
+very little validation, especially if the upgrade process doesn't require
+downtime and can be rolled back.
+
+Our longer term vision is to offer customers a managed upgrades experience. This
+might look like opting into a policy. I'd imagine many customers would pick
+something like "give me the latest, but delay adoption by 6 months". The
+thinking there is that the bravehearts will update early, and find and report
+issues. Those issues will be fixed, so after a few months have passed, it should
+be low risk to update.
+
+Eventually, older versions need to be retired, as they become a liability for
+everybody. We aren't yet ready to share exactly how long a version will be
+supported for, but just be aware that versions will have an expiry date.
+
+Our intention is to automatically upgrade old versions, so that we do not need
+to run campaigns with customers. Thus, the most conservative policy would be to
+run the oldest supported version.
+
+** Early-access to MVU and MVR.2026.1
+
+Both MVU and MVR.2026.1 are currently released as early-access features that
+require ephemeral clusters. [[https://docs.aws.amazon.com/aurora-dsql/latest/userguide/ephemeral-clusters.html][Early-access features and ephemeral clusters in
+Aurora DSQL]] is the official documentation.
+
+The DSQL team is moving fast, and we often have customers ask for access to
+capabilities that are still under active development. This process involves
+allowlisting AWS account IDs, or DSQL cluster IDs, which is hilariously annoying
+for everyone involved. It feels like there's a 99% chance /somebody/ will get
+something wrong. The right account, wrong Region. Murphy's Law.
+
+Another problem is that some features are "risky", and must not be used for
+production purposes. While we share the rule, nothing enforces it. We work with
+customers who have large development teams, so sharing "not for production" on a
+Zoom call is unlikely to reach the ears of everybody who will now have access.
+
+This led us to develop two new mechanisms. First, early-access. This allows
+customers to directly opt into new capabilities without any allowlisting.
+
+The second mechanism is ephemeral clusters, which are clusters that are
+automatically deleted at the end of a lifetime you pick when you create them (up
+to 7 days). You can also delete one yourself sooner. There is no way to retain
+data in an ephemeral cluster; for example, you can't back it up. From the CLI,
+creating one will look like this[fn:2]:
+
+# TODO: once the SDK/CLI with these options ships, drop footnote 2, change
+# "will look" back to "looks", and re-check the example (feature names:
+# version-upgrades, preview-versions).
+
+#+begin_src sh
+aws dsql create-cluster \
+    --ephemeral P1D --early-access $FEATURE_NAME # one day
+#+end_src
+
+Some, but not all, early-access features /require/ ephemeral clusters. This is
+at the discretion of our team. Effectively, it's a risk call. Are we 100% sure
+you cannot damage your cluster with this feature? If not, we might want to limit
+usage to enforce safety while the feature is still in early-access.
+
+MVU and MVR.2026.1 are the first early-access features, and both require
+ephemeral clusters. This means you can test MVR.2026.1 today. You can create a
+cluster, load sample data, run performance tests, and let us know if you find
+anything strange. You can also start to test the MVU process, and build
+confidence in the upgrade process.
+
+Another benefit of early-access is that it gives our team opportunities to
+adjust the experience before locking the APIs and semantics down. So, we hope
+that you try it out and let us know what you think.
+[[https://docs.aws.amazon.com/aurora-dsql/latest/userguide/providing-feedback.html][Providing
+feedback on Amazon Aurora DSQL]] has options for how to contact us (we prefer
+Discord) if you have any questions.
+
+** Caveats and limitations
+
+The biggest limitation with MVU is that *all schema changes are blocked* while
+there are multiple versions active, including an =ANALYZE= you run yourself
+(automatic statistics keep updating). If you cancel an upgrade, the block lasts
+about 75 minutes longer while DSQL drains the new version. I'm not sure how wise
+it is to roll out schema changes during an MVU, as it can make the science of
+the upgrade harder to reason about. If there's a performance spike, is that
+because you just changed the query plan? Regardless, this is not a fundamental
+limitation of our approach, so expect it to go away over time. In fact, we need
+to make it go away, so that we can deliver managed upgrades.
+
+Starting or canceling an upgrade, and decommissioning the old version, change
+the set of versions your cluster runs. A transaction that's open at that moment
+can fail with an OCC error (=40001 OC001=), which you should retry. We already
+recommend having the correct retry handlers in place to fully take advantage of
+DSQL's high availability. Retrying is just a few lines of code, and
+[[https://github.com/aws-samples/aurora-dsql-samples/][aws-samples/aurora-dsql-samples]] has many examples or libraries you can use. In
+some cases, you can do this globally (if you have a nicely organized code base,
+or are using a framework). If you have a mess on your hands, consider asking
+your friendly AI to DRY it up, or just smear retries everywhere. No judgment.
+
+** Summary
+
+Major Version Upgrades have long been one of the most annoying parts of using a
+relational database. They take a lot of time, can put your business at risk, and
+if you put them off too long you'll be sad.
+
+Aurora DSQL has been continuously deploying the latest capabilities and
+improvements without requiring maintenance windows, without causing performance
+or availability impact, and without customers needing to take any action. We'll
+continue to do that.
+
+MVU allows you to adopt new Major Version Releases with zero downtime, and we've
+given you the tools to craft your own qualification and deployment process. As
+MVU gets better over time, we expect to be able to offer a managed upgrade
+experience that makes version upgrades completely hassle-free for the majority
+of customers.
+
+* Footnotes
+[fn:1] In this Preview, DSQL goes further: /all/ schema changes are blocked
+while more than one version is active, so any =CREATE TABLE= is rejected,
+=uuidv7()= or not. See /Caveats and limitations/ below.
+
+[fn:2] This is console only until the AWS SDKs and CLI have been updated with
+these options. In the console, choose /Create cluster/, then /Advanced
+configuration/, and expand /Ephemeral clusters and early-access Previews/. I'll
+update this post once the SDKs are out.

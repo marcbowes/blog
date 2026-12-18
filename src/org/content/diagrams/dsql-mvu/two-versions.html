@@ -1,0 +1,32 @@
+<div class="diagram" id="dg-two-versions">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 156" width="600" height="156" role="img" aria-label="Two versions at once: each connection picks a query processor version, over the same data">
+<title>Two versions at once: each connection picks a query processor version, over the same data</title>
+<rect x="16" y="20" width="176" height="36" rx="3" class="box"/>
+<text x="104" y="38" text-anchor="middle" class="" font-size="11.5">default connection</text>
+<rect x="16" y="84" width="176" height="46" rx="3" class="box"/>
+<text x="104" y="99" text-anchor="middle" class="soft" font-size="11">PGOPTIONS=</text>
+<text x="104" y="115" text-anchor="middle" class="" font-size="10.5">amzn-cluster-version=…</text>
+<rect x="246" y="20" width="130" height="36" rx="3" class="f read"/>
+<text x="311" y="32" text-anchor="middle" class="b" font-size="11.5">QP</text>
+<text x="311" y="45" text-anchor="middle" class="soft" font-size="10.5">MVR.2025.1</text>
+<rect x="246" y="89" width="130" height="36" rx="3" class="f full"/>
+<text x="311" y="101" text-anchor="middle" class="b" font-size="11.5">QP</text>
+<text x="311" y="114" text-anchor="middle" class="soft" font-size="10.5">MVR.2026.1</text>
+<polyline points="192,38 236.4,38" class="s read"/>
+<polygon points="242,38 235,34.15 235,41.85" class="h read"/>
+<polyline points="192,107 236.4,107" class="s full"/>
+<polygon points="242,107 235,103.15 235,110.85" class="h full"/>
+<text x="311" y="72" text-anchor="middle" class="note" font-size="11.5">the default for new connections</text>
+<text x="311" y="140" text-anchor="middle" class="note" font-size="11.5">opt in, per connection</text>
+<rect x="434" y="20" width="150" height="105" rx="3" class="box"/>
+<text x="509" y="62" text-anchor="middle" class="" font-size="12">journal +</text>
+<text x="509" y="80" text-anchor="middle" class="" font-size="12">storage</text>
+<polyline points="381.47,39.21 424.53,48.79" class="s read"/>
+<polygon points="430,50 424,44.72 422.33,52.24" class="h read"/>
+<polygon points="376,38 382,43.28 383.67,35.76" class="h read"/>
+<polyline points="381.47,105.79 424.53,96.21" class="s full"/>
+<polygon points="430,95 422.33,92.76 424,100.28" class="h full"/>
+<polygon points="376,107 383.67,109.24 382,101.72" class="h full"/>
+<text x="509" y="140" text-anchor="middle" class="note tc ok" font-size="11.5">one copy: no data copied</text>
+</svg>
+</div>

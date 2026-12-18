@@ -1,0 +1,23 @@
+<div class="diagram" id="dg-compat-guard">
+<svg class="dg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 158" width="600" height="158" role="img" aria-label="While both versions are active, only what both can handle is allowed">
+<title>While both versions are active, only what both can handle is allowed</title>
+<text x="360" y="18" text-anchor="middle" class="b" font-size="11.5">on MVR.2026.1</text>
+<text x="490" y="18" text-anchor="middle" class="b" font-size="11.5">on MVR.2025.1</text>
+<rect x="16" y="34" width="280" height="34" rx="3" class="box"/>
+<text x="26" y="51" text-anchor="start" class="" font-size="11.5">SELECT uuidv7();</text>
+<rect x="304" y="34" width="112" height="34" rx="3" class="plain"/>
+<polyline points="354,51 358.2,55.2 366,46.2" class="s thick ok"/>
+<rect x="434" y="34" width="112" height="34" rx="3" class="plain"/>
+<line x1="484" y1="45" x2="496" y2="57" class="s thick bad"/>
+<line x1="484" y1="57" x2="496" y2="45" class="s thick bad"/>
+<rect x="16" y="80" width="280" height="34" rx="3" class="box"/>
+<text x="26" y="97" text-anchor="start" class="" font-size="11.5">CREATE TABLE … DEFAULT uuidv7()</text>
+<rect x="304" y="80" width="112" height="34" rx="3" class="plain"/>
+<line x1="354" y1="91" x2="366" y2="103" class="s thick bad"/>
+<line x1="354" y1="103" x2="366" y2="91" class="s thick bad"/>
+<rect x="434" y="80" width="112" height="34" rx="3" class="plain"/>
+<line x1="484" y1="91" x2="496" y2="103" class="s thick bad"/>
+<line x1="484" y1="103" x2="496" y2="91" class="s thick bad"/>
+<text x="300" y="142" text-anchor="middle" class="note" font-size="12">an MVR.2025.1 query processor couldn&#x27;t fill in that default</text>
+</svg>
+</div>
