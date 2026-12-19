@@ -72,6 +72,14 @@ code, pre, kbd, samp {
   font-feature-settings: "kern", "liga" 0;
 }
 
+/* Nothing monospace may ligate. Without JetBrains Mono installed, Menlo has an
+   fi ligature that squashes "fi" into one cell ("Qualification"). Chrome hides
+   it on headings (letter-spacing turns ligatures off); Firefox/Safari don't. */
+h1, h2, h3, h4, h5, h6, .site-nav, thead th, .dg, .dg-review,
+.footnum, .footref, .subtitle, .timestamp-wrapper, .timestamp {
+  font-feature-settings: "kern", "liga" 0;
+}
+
 h1, h2, h3, h4, h5, h6 {
   font-family: "JetBrains Mono", "Iosevka", "DejaVu Sans Mono", "Menlo",
                "Consolas", monospace;
