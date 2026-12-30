@@ -6,6 +6,39 @@
    src/org/templates/level0.org and force-publish, or returning readers get
    the new HTML with a stale cached copy of this file. */
 
+/* ---------- fonts ----------
+   Bundled so every platform gets the same type; neither font ships with any
+   OS. No local(): a reader's installed copy may be a different version.
+   Browsers only download a face when the page uses that weight/style.
+
+   Source Serif 4 4.005R: Adobe's own WOFF2 build (TTF flavour), unmodified —
+   its licence reserves the name "Source", so subsetting would mean renaming.
+   JetBrains Mono 2.304: subset with fonttools to Latin, Latin Ext-A, Greek,
+   punctuation, arrows and maths operators, without calt/liga, so code shows
+   plain characters (no => / != ligatures). Licences: ../fonts/*-OFL.txt */
+
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 400; font-display: swap;
+             src: url("../fonts/SourceSerif4-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 400; font-display: swap;
+             src: url("../fonts/SourceSerif4-It.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 700; font-display: swap;
+             src: url("../fonts/SourceSerif4-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 700; font-display: swap;
+             src: url("../fonts/SourceSerif4-BoldIt.woff2") format("woff2"); }
+
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap;
+             src: url("../fonts/JetBrainsMono-Regular.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 400; font-display: swap;
+             src: url("../fonts/JetBrainsMono-Italic.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap;
+             src: url("../fonts/JetBrainsMono-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 600; font-display: swap;
+             src: url("../fonts/JetBrainsMono-SemiBoldItalic.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap;
+             src: url("../fonts/JetBrainsMono-Bold.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 700; font-display: swap;
+             src: url("../fonts/JetBrainsMono-BoldItalic.woff2") format("woff2"); }
+
 /* ---------- variables ---------- */
 
 :root {
@@ -72,9 +105,10 @@ code, pre, kbd, samp {
   font-feature-settings: "kern", "liga" 0;
 }
 
-/* Nothing monospace may ligate. Without JetBrains Mono installed, Menlo has an
-   fi ligature that squashes "fi" into one cell ("Qualification"). Chrome hides
-   it on headings (letter-spacing turns ligatures off); Firefox/Safari don't. */
+/* Nothing monospace may ligate. The bundled JetBrains Mono has no ligatures,
+   but until it loads (or if it fails) Menlo stands in, and its fi ligature
+   squashes "fi" into one cell ("Qualification"). Chrome hides that on headings
+   (letter-spacing turns ligatures off); Firefox/Safari don't. */
 h1, h2, h3, h4, h5, h6, .site-nav, thead th, .dg, .dg-review,
 .footnum, .footref, .subtitle, .timestamp-wrapper, .timestamp {
   font-feature-settings: "kern", "liga" 0;

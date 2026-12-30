@@ -200,7 +200,7 @@ PROJECT is the current project."
          )
         ("theme-assets"
          :base-directory "~/code/blog/content/assets/"
-         :base-extension "css\\|js\\|png\\|jpg\\|gif\\|pdf\\|mp3\\|ogg\\|swf"
+         :base-extension "css\\|js\\|png\\|jpg\\|gif\\|pdf\\|mp3\\|ogg\\|swf\\|woff2\\|txt"
          :publishing-directory "~/code/blog/generated/assets/"
          :recursive t
          :publishing-function org-publish-attachment
