@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- 2026-12-18 Fri 01:49 -->
+<!-- 2026-12-30 Wed 02:30 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Aurora DSQL: Major Version Upgrades</title>
@@ -18,9 +18,9 @@
 <header class="site-nav"><a href="index.html">marc-bowes.com</a> <span class="sep">/</span> <a href="rss.xml">rss</a></header>
 </div>
 <div id="content" class="content">
-<div id="outline-container-orgce4e9b8" class="outline-2">
-<h2 id="orgce4e9b8">Aurora DSQL: Major Version Upgrades</h2>
-<div class="outline-text-2" id="text-orgce4e9b8">
+<div id="outline-container-org00e8d37" class="outline-2">
+<h2 id="org00e8d37">Aurora DSQL: Major Version Upgrades</h2>
+<div class="outline-text-2" id="text-org00e8d37">
 <p>
 <i>This is an article about how Aurora DSQL will support zero downtime Major
 Version Upgrades. This capability is currently in Public Preview, in a form we
@@ -59,9 +59,9 @@ features that speed up development. Without these improvements, teams may spend
 time in workarounds to deliver features or keep up with growth.
 </p>
 </div>
-<div id="outline-container-org97323b2" class="outline-3">
-<h3 id="org97323b2">Continuous deployment</h3>
-<div class="outline-text-3" id="text-org97323b2">
+<div id="outline-container-org9b85593" class="outline-3">
+<h3 id="org9b85593">Continuous deployment</h3>
+<div class="outline-text-3" id="text-org9b85593">
 <p>
 This year, Aurora DSQL launched support for JSONB, foreign key constraints,
 identity columns and sequences, expression and partial indexes, PL/pgSQL
@@ -90,9 +90,9 @@ disruption to service, and without them needing to take any action.
 </p>
 </div>
 </div>
-<div id="outline-container-org845bac4" class="outline-3">
-<h3 id="org845bac4">Major Versions</h3>
-<div class="outline-text-3" id="text-org845bac4">
+<div id="outline-container-orge31a156" class="outline-3">
+<h3 id="orge31a156">Major Versions</h3>
+<div class="outline-text-3" id="text-orge31a156">
 <p>
 This week, we announced the Preview of our second Major Version of DSQL: Major
 Version Release 2026.1, or MVR.2026.1 for short. This version is based on
@@ -128,9 +128,9 @@ So, how do you upgrade?
 </p>
 </div>
 </div>
-<div id="outline-container-org1a8d747" class="outline-3">
-<h3 id="org1a8d747">Multiple versions</h3>
-<div class="outline-text-3" id="text-org1a8d747">
+<div id="outline-container-org40c039b" class="outline-3">
+<h3 id="org40c039b">Multiple versions</h3>
+<div class="outline-text-3" id="text-org40c039b">
 <p>
 The DSQL Major Version Upgrades (MVU) process leans heavily on DSQL&rsquo;s ability to
 run &ldquo;active-active&rdquo;. Usually, there is an elected leader that is &ldquo;active&rdquo;, and
@@ -365,9 +365,9 @@ process to be quite intuitive. You can read more about the full MVU process at
 </div>
 </div>
 </div>
-<div id="outline-container-org215301e" class="outline-3">
-<h3 id="org215301e">Qualification patterns</h3>
-<div class="outline-text-3" id="text-org215301e">
+<div id="outline-container-orgc2e82b6" class="outline-3">
+<h3 id="orgc2e82b6">Qualification patterns</h3>
+<div class="outline-text-3" id="text-orgc2e82b6">
 <p>
 Testing a new MVR, or the MVU process, doesn&rsquo;t have to happen directly against
 your production cluster. (During this Preview, it can&rsquo;t: only single-Region
@@ -431,9 +431,9 @@ process down into small, reversible steps you can validate.
 </p>
 </div>
 </div>
-<div id="outline-container-org24f374c" class="outline-3">
-<h3 id="org24f374c">Automatic upgrades (not yet supported)</h3>
-<div class="outline-text-3" id="text-org24f374c">
+<div id="outline-container-org1a04b2b" class="outline-3">
+<h3 id="org1a04b2b">Automatic upgrades (not yet supported)</h3>
+<div class="outline-text-3" id="text-org1a04b2b">
 <p>
 We expect that many clusters will simply want to pick up new versions and do
 very little validation, especially if the upgrade process doesn&rsquo;t require
@@ -462,9 +462,9 @@ run the oldest supported version.
 </p>
 </div>
 </div>
-<div id="outline-container-org9ef20e3" class="outline-3">
-<h3 id="org9ef20e3">Early-access to MVU and MVR.2026.1</h3>
-<div class="outline-text-3" id="text-org9ef20e3">
+<div id="outline-container-org95957df" class="outline-3">
+<h3 id="org95957df">Early-access to MVU and MVR.2026.1</h3>
+<div class="outline-text-3" id="text-org95957df">
 <p>
 Both MVU and MVR.2026.1 are currently released as early-access features that
 require ephemeral clusters. <a href="https://docs.aws.amazon.com/aurora-dsql/latest/userguide/ephemeral-clusters.html">Early-access features and ephemeral clusters in
@@ -496,7 +496,7 @@ The second mechanism is ephemeral clusters, which are clusters that are
 automatically deleted at the end of a lifetime you pick when you create them (up
 to 7 days). You can also delete one yourself sooner. There is no way to retain
 data in an ephemeral cluster; for example, you can&rsquo;t back it up. From the CLI,
-creating one will look like this<sup><a id="fnr.2" class="footref" href="#fn.2" role="doc-backlink">2</a></sup>:
+creating one looks like this:
 </p>
 
 <div class="org-src-container">
@@ -530,9 +530,9 @@ Discord) if you have any questions.
 </p>
 </div>
 </div>
-<div id="outline-container-org872d07f" class="outline-3">
-<h3 id="org872d07f">Caveats and limitations</h3>
-<div class="outline-text-3" id="text-org872d07f">
+<div id="outline-container-orged7c8f9" class="outline-3">
+<h3 id="orged7c8f9">Caveats and limitations</h3>
+<div class="outline-text-3" id="text-orged7c8f9">
 <p>
 The biggest limitation with MVU is that <b>all schema changes are blocked</b> while
 there are multiple versions active, including an <code>ANALYZE</code> you run yourself
@@ -558,9 +558,9 @@ your friendly AI to DRY it up, or just smear retries everywhere. No judgment.
 </p>
 </div>
 </div>
-<div id="outline-container-org04e396a" class="outline-3">
-<h3 id="org04e396a">Summary</h3>
-<div class="outline-text-3" id="text-org04e396a">
+<div id="outline-container-org7031a3a" class="outline-3">
+<h3 id="org7031a3a">Summary</h3>
+<div class="outline-text-3" id="text-org7031a3a">
 <p>
 Major Version Upgrades have long been one of the most annoying parts of using a
 relational database. They take a lot of time, can put your business at risk, and
@@ -592,13 +592,6 @@ of customers.
 In this Preview, DSQL goes further: <i>all</i> schema changes are blocked
 while more than one version is active, so any <code>CREATE TABLE</code> is rejected,
 <code>uuidv7()</code> or not. See <i>Caveats and limitations</i> below.
-</p></div></div>
-
-<div class="footdef"><sup><a id="fn.2" class="footnum" href="#fnr.2" role="doc-backlink">2</a></sup> <div class="footpara" role="doc-footnote"><p class="footpara">
-This is console only until the AWS SDKs and CLI have been updated with
-these options. In the console, choose <i>Create cluster</i>, then <i>Advanced
-configuration</i>, and expand <i>Ephemeral clusters and early-access Previews</i>. I&rsquo;ll
-update this post once the SDKs are out.
 </p></div></div>
 
 

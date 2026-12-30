@@ -226,11 +226,7 @@ The second mechanism is ephemeral clusters, which are clusters that are
 automatically deleted at the end of a lifetime you pick when you create them (up
 to 7 days). You can also delete one yourself sooner. There is no way to retain
 data in an ephemeral cluster; for example, you can't back it up. From the CLI,
-creating one will look like this[fn:2]:
-
-# TODO: once the SDK/CLI with these options ships, drop footnote 2, change
-# "will look" back to "looks", and re-check the example (feature names:
-# version-upgrades, preview-versions).
+creating one looks like this:
 
 #+begin_src sh
 aws dsql create-cluster \
@@ -298,8 +294,3 @@ of customers.
 [fn:1] In this Preview, DSQL goes further: /all/ schema changes are blocked
 while more than one version is active, so any =CREATE TABLE= is rejected,
 =uuidv7()= or not. See /Caveats and limitations/ below.
-
-[fn:2] This is console only until the AWS SDKs and CLI have been updated with
-these options. In the console, choose /Create cluster/, then /Advanced
-configuration/, and expand /Ephemeral clusters and early-access Previews/. I'll
-update this post once the SDKs are out.
